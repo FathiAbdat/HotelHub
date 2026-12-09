@@ -1,21 +1,13 @@
 package hotelhub.notification;
 
-import java.io.PrintStream;
-import java.util.Objects;
-
-/** Console simulation of email delivery. */
 public final class EmailNotificationListener implements BookingEventListener {
-    private final PrintStream output;
+    private int sentCount;
 
-    public EmailNotificationListener(PrintStream output) {
-        this.output = Objects.requireNonNull(output, "output");
+    @Override public void onBookingEvent(BookingEvent event) {
+        sentCount++;
+        System.out.printf("[EMAIL] To: %s | Booking %s | %s%n",
+                event.booking().guest().email(), event.booking().id(), event.message());
     }
 
-    @Override
-    public void onBookingEvent(BookingEvent event) {
-        Objects.requireNonNull(event, "event");
-        output.println("[EMAIL] To: " + event.email() + " | Dear " + event.guestName()
-                + ", " + event.type().description() + " | Booking #" + event.bookingId()
-                + " | Room " + event.roomNumber());
-    }
+    public int sentCount() { return sentCount; }
 }

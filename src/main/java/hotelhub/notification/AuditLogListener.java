@@ -1,6 +1,7 @@
 package hotelhub.notification;
 
 import hotelhub.audit.AuditLog;
+
 import java.util.Objects;
 
 public final class AuditLogListener implements BookingEventListener {
@@ -10,10 +11,8 @@ public final class AuditLogListener implements BookingEventListener {
         this.auditLog = Objects.requireNonNull(auditLog, "auditLog");
     }
 
-    @Override
-    public void onBookingEvent(BookingEvent event) {
-        Objects.requireNonNull(event, "event");
-        auditLog.record("Booking #" + event.bookingId() + " | " + event.type()
-                + " | Room " + event.roomNumber() + " | Event time: " + event.occurredAt());
+    @Override public void onBookingEvent(BookingEvent event) {
+        auditLog.record("EVENT " + event.type() + " booking=" + event.booking().id()
+                + " state=" + event.booking().status());
     }
 }

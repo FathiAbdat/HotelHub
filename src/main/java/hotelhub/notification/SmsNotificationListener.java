@@ -1,23 +1,15 @@
 package hotelhub.notification;
 
-import java.io.PrintStream;
-import java.util.Objects;
-
-/** Console simulation; an absent phone number is valid and sends no SMS. */
 public final class SmsNotificationListener implements BookingEventListener {
-    private final PrintStream output;
+    private int sentCount;
 
-    public SmsNotificationListener(PrintStream output) {
-        this.output = Objects.requireNonNull(output, "output");
+    @Override public void onBookingEvent(BookingEvent event) {
+        event.booking().guest().phoneNumber().ifPresent(phone -> {
+            sentCount++;
+            System.out.printf("[SMS] To: %s | Booking %s | %s%n",
+                    phone, event.booking().id(), event.message());
+        });
     }
 
-    @Override
-    public void onBookingEvent(BookingEvent event) {
-        Objects.requireNonNull(event, "event");
-        if (!event.hasPhone()) {
-            return;
-        }
-        output.println("[SMS] To: " + event.phone() + " | " + event.type().description()
-                + " | Booking #" + event.bookingId() + " | Room " + event.roomNumber());
-    }
+    public int sentCount() { return sentCount; }
 }

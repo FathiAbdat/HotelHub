@@ -1,6 +1,6 @@
 package hotelhub.housekeeping;
 
 public enum HousekeepingTaskStatus {
-    PENDING,
+    OPEN,
     COMPLETED
 }
