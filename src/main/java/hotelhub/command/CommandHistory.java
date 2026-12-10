@@ -44,10 +44,16 @@ public final class CommandHistory {
         if (redoStack.isEmpty()) {
             throw new UndoNotAllowedException("Nothing to redo");
         }
-        Command command = redoStack.pop();
-        command.execute();
-        undoStack.push(command);
-        auditLog.record("COMMAND REDO " + command.name());
+        Command command = redoStack.peek();
+        try {
+            command.execute();
+            redoStack.pop();
+            undoStack.push(command);
+            auditLog.record("COMMAND REDO " + command.name());
+        } catch (RuntimeException exception) {
+            auditLog.record("COMMAND REDO REFUSED " + command.name() + " | " + exception.getMessage());
+            throw exception;
+        }
     }
 
     public int undoCount() { return undoStack.size(); }

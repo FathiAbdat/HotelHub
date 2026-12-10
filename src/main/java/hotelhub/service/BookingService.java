@@ -153,6 +153,8 @@ public final class BookingService {
         if (booking.refundPaid()) {
             throw new UndoNotAllowedException("Cancellation cannot be undone because a refund was already paid");
         }
+        booking.room().ensureReservable();
+        ensureRoomAvailable(booking);
         booking.restoreForCommand(previousState);
         publish(BookingEventType.CANCELLATION_UNDONE, booking,
                 "Cancellation undone; booking restored to " + booking.status());
@@ -173,6 +175,7 @@ public final class BookingService {
 
     private void ensureRoomAvailable(Booking candidate) {
         boolean conflict = bookingRepository.findAll().stream()
+                .filter(existing -> !existing.id().equals(candidate.id()))
                 .filter(Booking::blocksAvailability)
                 .filter(existing -> existing.room().number() == candidate.room().number())
                 .anyMatch(existing -> existing.dates().overlaps(candidate.dates()));

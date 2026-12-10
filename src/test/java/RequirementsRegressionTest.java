@@ -1,0 +1,121 @@
+import hotelhub.Main;
+import hotelhub.app.HotelHubEnvironment;
+import hotelhub.booking.Booking;
+import hotelhub.command.CancelBookingCommand;
+import hotelhub.command.CheckInCommand;
+import hotelhub.exception.InvalidStateTransitionException;
+import hotelhub.exception.RoomNotAvailableException;
+import hotelhub.model.DateRange;
+import hotelhub.model.Email;
+import hotelhub.model.Guest;
+import hotelhub.model.MembershipLevel;
+import hotelhub.pricing.AirportPickupDecorator;
+import hotelhub.pricing.ExtraBedDecorator;
+import hotelhub.pricing.LateCheckoutDecorator;
+import hotelhub.pricing.PriceCalculator;
+import java.math.BigDecimal;
+import java.nio.file.Path;
+import java.time.Clock;
+import java.time.LocalDate;
+import java.time.YearMonth;
+import java.time.ZoneOffset;
+
+public final class RequirementsRegressionTest {
+    private static Path rooms;
+    private static HotelHubEnvironment env(String today) {
+        return Main.createEnvironment(rooms, Clock.fixed(
+                LocalDate.parse(today).atStartOfDay().toInstant(ZoneOffset.UTC), ZoneOffset.UTC));
+    }
+    private static Booking book(HotelHubEnvironment e, int room, String in, String out) {
+        return e.bookings().createBooking(e.bookings().newBookingBuilder()
+                .guest(new Guest("Audit guest", new Email("audit@example.com"), null, MembershipLevel.REGULAR))
+                .room(e.bookings().findRoom(room))
+                .dates(new DateRange(LocalDate.parse(in), LocalDate.parse(out))));
+    }
+    private static void result(String name, boolean passed, String detail) {
+        System.out.println("PROBE " + (passed ? "PASS " : "FAIL ") + name + " | " + detail);
+        if (!passed) throw new AssertionError(name + ": " + detail);
+    }
+    public static void main(String[] args) {
+        rooms = Path.of(args[0]);
+        HotelHubEnvironment monthly = env("2027-03-01");
+        Booking march = book(monthly, 101, "2027-03-10", "2027-03-13");
+        monthly.bookings().pay(march.id());
+        String aprilRevenue = monthly.reports().generate(YearMonth.of(2027, 4)).revenue().toString();
+        result("Revenue scoped to the requested month", aprilRevenue.equals("0.00"),
+                "March-only booking; April expected=0.00 actual=" + aprilRevenue);
+
+        HotelHubEnvironment noShow = env("2027-03-10");
+        Booking absent = book(noShow, 101, "2027-03-10", "2027-03-13");
+        noShow.bookings().pay(absent.id());
+        noShow.bookings().markNoShow(absent.id());
+        String noShowRevenue = noShow.reports().generate(YearMonth.of(2027, 3)).revenue().toString();
+        result("Report revenue respects the specified status list", noShowRevenue.equals("0.00"),
+                "Only NO_SHOW booking; expected=0.00 actual=" + noShowRevenue);
+
+        HotelHubEnvironment undo = env("2027-03-01");
+        Booking first = book(undo, 201, "2027-03-10", "2027-03-13");
+        undo.commands().execute(new CancelBookingCommand(undo.bookings(), first.id()));
+        Booking second = book(undo, 201, "2027-03-10", "2027-03-13");
+        boolean undoRefused = false;
+        try { undo.commands().undo(); }
+        catch (RoomNotAvailableException e) { undoRefused = true; }
+        boolean overlappingActive = first.blocksAvailability() && second.blocksAvailability()
+                && first.dates().overlaps(second.dates());
+        result("Cancellation undo preserves the no-overlap rule", undoRefused && !overlappingActive,
+                "Cancel A; service creates B for same room/dates; undo A; activeOverlappingBookings="
+                + (overlappingActive ? 2 : 1));
+
+        HotelHubEnvironment redo = env("2027-03-10");
+        Booking present = book(redo, 101, "2027-03-10", "2027-03-13");
+        redo.bookings().pay(present.id());
+        redo.commands().execute(new CheckInCommand(redo.bookings(), present.id()));
+        redo.commands().undo();
+        redo.bookings().markNoShow(present.id());
+        int before = redo.commands().redoCount();
+        boolean redoRefused = false;
+        try { redo.commands().redo(); }
+        catch (InvalidStateTransitionException e) { redoRefused = true; }
+        int after = redo.commands().redoCount();
+        result("Failed redo keeps command history", redoRefused && before == after,
+                "redo entries before=" + before + " after rejected redo=" + after);
+
+        HotelHubEnvironment dirty = env("2027-03-10");
+        Booking dirtyBooking = book(dirty, 101, "2027-03-10", "2027-03-13");
+        dirty.bookings().pay(dirtyBooking.id());
+        dirtyBooking.room().markDirty();
+        boolean dirtyRefused = false;
+        try { dirty.bookings().checkIn(dirtyBooking.id()); }
+        catch (RoomNotAvailableException e) { dirtyRefused = true; }
+        result("Dirty room check-in refused", dirtyRefused, "Rejected=" + dirtyRefused);
+
+        int[][] orders = {{0,1,2},{0,2,1},{1,0,2},{1,2,0},{2,0,1},{2,1,0}};
+        boolean extrasGood = true;
+        for (int[] order : orders) {
+            PriceCalculator price = () -> new BigDecimal("100.00");
+            for (int item : order) {
+                if (item == 0) price = new ExtraBedDecorator(price, 2);
+                if (item == 1) price = new AirportPickupDecorator(price);
+                if (item == 2) price = new LateCheckoutDecorator(price);
+            }
+            extrasGood &= price.calculate().compareTo(new BigDecimal("175.00")) == 0;
+        }
+        result("All six decorator orders agree", extrasGood, "Expected subtotal=175.00");
+
+        HotelHubEnvironment boundary = env("2027-03-01");
+        Booking boundaryBooking = book(boundary, 101, "2027-03-08", "2027-03-11");
+        boundary.bookings().pay(boundaryBooking.id());
+        boundary.paymentConfiguration().switchTo(boundary.globalPay());
+        String boundaryRefund = boundary.bookings().cancel(boundaryBooking.id()).toString();
+        result("Seven-day refund and original provider", boundaryRefund.equals("174.00"),
+                "Refund=" + boundaryRefund + "; payment provider="
+                + boundaryBooking.paymentReceipt().orElseThrow().gatewayId());
+
+        HotelHubEnvironment crossMonth = env("2027-01-31");
+        book(crossMonth, 101, "2027-01-31", "2027-02-02");
+        long jan = crossMonth.reports().generate(YearMonth.of(2027, 1)).bookedRoomNights();
+        long feb = crossMonth.reports().generate(YearMonth.of(2027, 2)).bookedRoomNights();
+        result("Occupancy splits nights across month boundaries", jan == 1 && feb == 1,
+                "January=" + jan + "; February=" + feb);
+    }
+}
