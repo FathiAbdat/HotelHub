@@ -1,0 +1,65 @@
+@startuml
+!pragma layout smetana
+left to right direction
+skinparam classAttributeIconSize 0
+skinparam defaultFontSize 14
+scale max 1800 width
+title hotelhub.model - class detail
+package "hotelhub.model" as model {
+  class "Money" as Money <<Value Object>> {
+    -amount: BigDecimal
+    +from(BigDecimal): Money
+    +add(Money): Money
+    +multiply(BigDecimal): Money
+  }
+  class "Email" as Email <<Value Object>> {
+    -value: String
+    +value(): String
+  }
+  class "DateRange" as DateRange <<Value Object>> {
+    -checkIn: LocalDate
+    -checkOut: LocalDate
+    +nights(): long
+    +overlaps(DateRange): boolean
+  }
+  enum "MembershipLevel" as MembershipLevel {
+    REGULAR
+    SILVER
+    GOLD
+    +priceFactor(): BigDecimal
+  }
+  enum "RoomStatus" as RoomStatus {
+    AVAILABLE
+    OCCUPIED
+    DIRTY
+    MAINTENANCE
+  }
+  abstract class "Room" as Room {
+    -number: int
+    -status: RoomStatus
+    +type(): String
+    +chargeFor(DateRange): BigDecimal
+    +ensureReservable()
+    +ensureReadyForCheckIn()
+    +markOccupied()
+    +markDirty()
+    +markAvailable()
+  }
+  class "SingleRoom" as SingleRoom
+  class "DoubleRoom" as DoubleRoom
+  class "SuiteRoom" as SuiteRoom
+  class "Guest" as Guest {
+    -id: UUID
+    -name: String
+    -email: Email
+    -phoneNumber: String
+    -membershipLevel: MembershipLevel
+  }
+}
+Room <|-- SingleRoom
+Room <|-- DoubleRoom
+Room <|-- SuiteRoom
+Room *-- RoomStatus
+Guest *-- Email
+Guest *-- MembershipLevel
+@enduml

@@ -1,0 +1,36 @@
+@startuml
+!pragma layout smetana
+left to right direction
+skinparam classAttributeIconSize 0
+skinparam defaultFontSize 14
+scale max 1800 width
+title hotelhub.service - class detail
+package "hotelhub.service" as service {
+  class "BookingService" as BookingService {
+    +newBookingBuilder(): BookingBuilder
+    +createBooking(BookingBuilder): Booking
+    +pay(UUID)
+    +checkIn(UUID)
+    +checkOut(UUID)
+    +cancel(UUID): Money
+    +markNoShow(UUID)
+    +undoCancellation(UUID, BookingState)
+    +undoCheckIn(UUID, RoomStatus)
+    +undoCheckOut(UUID)
+  }
+}
+class "hotelhub.notification.BookingEventPublisher" as BookingEventPublisher <<context>>
+interface "hotelhub.repository.BookingRepository" as BookingRepository <<context>>
+class "hotelhub.payment.PaymentConfiguration" as PaymentConfiguration <<context>>
+class "hotelhub.payment.PaymentGatewayRegistry" as PaymentGatewayRegistry <<context>>
+class "hotelhub.pricing.PricingPolicyContext" as PricingPolicyContext <<context>>
+interface "hotelhub.pricing.RefundPolicy" as RefundPolicy <<context>>
+interface "hotelhub.repository.RoomRepository" as RoomRepository <<context>>
+BookingService --> BookingRepository
+BookingService --> RoomRepository
+BookingService --> PricingPolicyContext
+BookingService --> PaymentConfiguration
+BookingService --> PaymentGatewayRegistry
+BookingService --> RefundPolicy
+BookingService --> BookingEventPublisher
+@enduml

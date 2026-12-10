@@ -2,9 +2,9 @@
 
 Advanced Software Engineering - Final Project  
 An-Najah National University  
-Version 1.0 - 5 December 2026
+Base project - revised 11 December 2026
 
-> Team members: replace this line with the names and student IDs before submission.
+> Team: Fathi Abdat (FathiAbdat), Tasnim (Tasneemdaraghmeh), and Tasbeeh (TAH-code).
 
 ## 1. Executive summary
 
@@ -125,14 +125,76 @@ shows important attributes and methods, labels all pattern roles, and includes a
 multiplicities. The diagram source is maintained manually with the code rather than generated from
 bytecode.
 
+
+### Class detail: com.thirdparty
+
+![Class detail](diagrams/com-thirdparty.png)
+
+### Class detail: hotelhub.app
+
+![Class detail](diagrams/hotelhub-app.png)
+
+### Class detail: hotelhub.audit
+
+![Class detail](diagrams/hotelhub-audit.png)
+
+### Class detail: hotelhub.booking
+
+![Class detail](diagrams/hotelhub-booking.png)
+
+### Class detail: hotelhub.command
+
+![Class detail](diagrams/hotelhub-command.png)
+
+### Class detail: hotelhub.exception
+
+![Class detail](diagrams/hotelhub-exception.png)
+
+### Class detail: hotelhub.factory
+
+![Class detail](diagrams/hotelhub-factory.png)
+
+### Class detail: hotelhub.housekeeping
+
+![Class detail](diagrams/hotelhub-housekeeping.png)
+
+### Class detail: hotelhub.model
+
+![Class detail](diagrams/hotelhub-model.png)
+
+### Class detail: hotelhub.notification
+
+![Class detail](diagrams/hotelhub-notification.png)
+
+### Class detail: hotelhub.payment
+
+![Class detail](diagrams/hotelhub-payment.png)
+
+### Class detail: hotelhub.pricing
+
+![Class detail](diagrams/hotelhub-pricing.png)
+
+### Class detail: hotelhub.report
+
+![Class detail](diagrams/hotelhub-report.png)
+
+### Class detail: hotelhub.repository
+
+![Class detail](diagrams/hotelhub-repository.png)
+
+### Class detail: hotelhub.service
+
+![Class detail](diagrams/hotelhub-service.png)
+
+### Class detail: hotelhub
+
+![Class detail](diagrams/hotelhub.png)
+
 ## 4. Part C - Pattern justifications
 
 ### 4.1 Factory Method - room creation
 
-```text
-RoomCreator <<Creator>> <|-- SingleRoomCreator <<Concrete Creator>> ..> SingleRoom
-RoomFileLoader --> RoomFactoryRegistry --> RoomCreator
-```
+![Factory pattern](diagrams/pattern-factory.png)
 
 The loader must understand file syntax but must not know concrete room constructors. Each
 `RoomCreator` subclass implements the factory method. Without this pattern the loader would contain
@@ -140,10 +202,7 @@ a growing type switch. The trade-off is one small creator class and registration
 
 ### 4.2 Builder - booking creation
 
-```text
-BookingBuilder <<Builder>> ..> Booking <<Product>>
-BookingBuilder --> PricingPolicy
-```
+![Builder pattern](diagrams/pattern-builder.png)
 
 Bookings combine required guest/room/dates with several optional extras and requests. Fluent builder
 methods keep construction readable and `build()` validates required data and performs one price
@@ -152,12 +211,7 @@ builder, while the resulting booking has controlled state transitions.
 
 ### 4.3 Strategy - pricing and refunds
 
-```text
-PricingPolicy <<Strategy>> <|.. StandardPricingPolicy
-PricingPolicy <|.. RamadanOfferPricingPolicy
-RefundPolicy <<Strategy>> <|.. StandardRefundPolicy
-RefundPolicy <|.. NoRefundPolicy
-```
+![Strategy pattern](diagrams/pattern-strategy.png)
 
 Policies vary independently from booking workflow. The manager can replace the active pricing
 strategy at runtime; the booking stores the already calculated amount. Refund behavior is likewise a
@@ -166,11 +220,7 @@ trade-off is additional small objects and explicit configuration.
 
 ### 4.4 Decorator - optional extras
 
-```text
-PriceCalculator <|.. BaseRoomPriceCalculator
-PriceCalculator <|.. PriceDecorator
-PriceDecorator <|-- ExtraBedDecorator / AirportPickupDecorator / LateCheckoutDecorator
-```
+![Decorator pattern](diagrams/pattern-decorator.png)
 
 Extras must be combinable in any order. Each decorator adds its charge while preserving the common
 calculator interface. Subclassing every possible extras combination would grow exponentially. The
@@ -178,10 +228,7 @@ trade-off is a chain of small objects that may require debugging through several
 
 ### 4.5 Adapter - payment providers
 
-```text
-PaymentGateway <<Target>> <|.. PayFastAdapter ..> PayFastClient
-PaymentGateway <|.. GlobalPayAdapter ..> GlobalPayGateway
-```
+![Adapter pattern](diagrams/pattern-adapter.png)
 
 The SDKs disagree on amount units and error behavior. Adapters translate cents/error codes and
 `BigDecimal`/exceptions into one `PaymentGateway` contract, preventing SDK details from leaking into
@@ -190,11 +237,7 @@ per SDK and the need to preserve provider-specific transaction metadata.
 
 ### 4.6 State - booking lifecycle
 
-```text
-Booking *-- BookingState <<State>>
-BookingState <|.. PendingState / ConfirmedState / CheckedInState
-BookingState <|.. CheckedOutState / CancelledState / NoShowState
-```
+![State pattern](diagrams/pattern-state.png)
 
 Every state decides which actions are legal and performs its own next transition. This removes a
 central status switch and gives invalid operations consistent custom exceptions. The trade-off is six
@@ -202,10 +245,7 @@ state classes, but transitions remain local and explainable.
 
 ### 4.7 Observer - booking events
 
-```text
-BookingEventPublisher <<Subject>> o-- BookingEventListener <<Observer>>
-BookingEventListener <|.. Email / SMS / Housekeeping / Audit listeners
-```
+![Observer pattern](diagrams/pattern-observer.png)
 
 Booking use cases publish events without naming notification channels. Listeners can be added or
 removed independently, and SMS naturally ignores guests without phones. Direct calls from the
@@ -214,15 +254,12 @@ side-effects must be understood; this implementation uses synchronous, determini
 
 ### 4.8 Command - receptionist undo and redo
 
-```text
-CommandHistory <<Invoker>> o-- Command <<Command>>
-Command <|.. CreateBookingCommand / CheckInCommand / CheckOutCommand / CancelBookingCommand
-```
+![Command pattern](diagrams/pattern-command.png)
 
 Receptionist actions are objects with `execute()` and `undo()`. `CommandHistory` maintains separate
 undo and redo stacks and writes execute/undo/redo activity to the audit log. Check-out undo restores
 the booking, room and housekeeping task consistently. A refunded cancellation refuses undo because
-money has already left the system. The trade-off is snapshot/reversal logic in each command.
+money has already left the system. Without Command, the menu would need to remember and reverse individual service calls itself. The trade-off is snapshot/reversal logic in each command.
 
 ## 5. Important business workflows
 
@@ -250,7 +287,7 @@ task sets the room `AVAILABLE`.
 ### 5.3 Reporting
 
 Occupancy uses booked room-nights intersecting the selected month divided by room count times days
-in the month. Revenue is successful payments minus recorded refunds. The report is printed and sent
+in the month. Revenue counts paid CONFIRMED, CHECKED_IN and CHECKED_OUT bookings whose check-in falls in the selected month, minus their recorded refunds. A stay crossing months has its full revenue assigned to its check-in month; occupancy is split by actual nights in each month. The report is printed and sent
 through a `ReportExporter`; the supplied exporter writes a text file.
 
 ## 6. Verification
@@ -261,52 +298,33 @@ The project compiles with JDK 17 and no third-party runtime dependencies. The ac
 .\scripts\acceptance.ps1
 ```
 
-Observed result: **24/24 scenarios passed**, covering P1-P5, Y1-Y3, R1-R5, L1-L8 and U1-U3.
+Observed result: **24/24 scenarios passed**, plus **8/8 focused regression checks passed**, covering P1-P5, Y1-Y3, R1-R5, L1-L8 and U1-U3.
 The tests use isolated in-memory environments and fixed clocks, including the exact totals 174.00,
 231.42, 1702.56, 266.22 and 3784.50.
 
-## 7. Part D - Change Impact Report
+## 7. Contribution statement
 
-**Status: pending instructor announcement.** The project brief intentionally does not state the day-5
-change request, so inventing and implementing one would not satisfy Part D. When it is announced:
+Contributions below follow the supplied team plan and the preserved feature-branch history.
 
-1. Tag the current baseline as `v1.0`.
-2. Implement the change, preferably through new strategy, decorator, adapter, observer, command or
-   factory classes plus a small composition-root registration.
-3. Add tests and rerun all 24 baseline scenarios.
-4. Record `git diff v1.0..HEAD --stat` here.
-5. Explain which decisions helped, what was difficult and what should be redesigned.
-6. Tag the completed version as `v1.1`.
+| Team member | Contribution |
+|---|---|
+| Fathi Abdat (`FathiAbdat`) | Rooms, Factory Method, pricing strategies/decorators, and monthly reports, including the report month/status correction. |
+| Tasnim (`Tasneemdaraghmeh`) | Guests, booking Builder and State, payment adapters, refund strategies, and repositories. The service commit retains its original author metadata (`YOUR-USERNAME`); authorship was not rewritten. |
+| Tasbeeh (`TAH-code`) | Notifications, housekeeping, commands, console/menu wiring, acceptance runner, delivery documentation, and integration/regression fixes on `Tasbeeh`. AI-assisted commits retain their recorded authorship. |
 
-### Diff stat
-
-```text
-To be inserted after the instructor provides the change request.
-```
-
-### Design impact reflection
-
-To be completed with evidence from the actual change; no impact claims are fabricated in advance.
-
-## 8. Contribution statement
-
-Replace the placeholders before submission:
-
-- **Student 1:** responsibilities and reviewed pull requests.
-- **Student 2:** responsibilities and reviewed pull requests.
-- **Student 3 (if applicable):** responsibilities and reviewed pull requests.
+Human pull-request review is pending. No teammate approval is claimed by this document.
 
 All team members must understand the entire design and be able to explain or modify any part during
 the project discussion.
 
-## 9. AI usage statement
+## 8. AI usage statement
 
 AI assistance was used to help analyze the supplied requirements, propose the architecture, draft
 implementation and documentation, and run automated checks. The team is responsible for reviewing,
 understanding, testing and explaining every submitted line. No code was copied from another student
 team. The instructor should be told this usage according to the course integrity policy.
 
-## 10. Submission checklist
+## 9. Submission checklist
 
 - [x] Legacy code and payment SDK preserved unchanged.
 - [x] Java 17 implementation and role-based console menu.
@@ -314,7 +332,5 @@ team. The instructor should be told this usage according to the course integrity
 - [x] Appendix A runner with 24 passing scenarios.
 - [x] README and PlantUML class diagram source.
 - [x] Design document sections for diagnosis, architecture and pattern justifications.
-- [ ] Replace team/contribution placeholders.
-- [ ] Insert and implement the instructor's Part D change request.
+- [x] Record known team members and contributions from the supplied plan and Git history.
 - [ ] Create reviewed feature-branch pull requests and meaningful commits.
-- [ ] Tag `v1.0` before and `v1.1` after the actual change request.

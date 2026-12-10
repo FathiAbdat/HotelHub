@@ -1,0 +1,25 @@
+@startuml
+!pragma layout smetana
+left to right direction
+skinparam classAttributeIconSize 0
+skinparam defaultFontSize 14
+scale max 1800 width
+title hotelhub.exception - class detail
+package "hotelhub.exception" as exception {
+  class "HotelHubException" as HotelHubException
+  class "InvalidEmailException" as InvalidEmailException
+  class "InvalidBookingException" as InvalidBookingException
+  class "RoomNotAvailableException" as RoomNotAvailableException
+  class "InvalidStateTransitionException" as InvalidStateTransitionException
+  class "EntityNotFoundException" as EntityNotFoundException
+  class "PaymentException" as PaymentException
+  class "UndoNotAllowedException" as UndoNotAllowedException
+}
+HotelHubException <|-- InvalidEmailException
+HotelHubException <|-- InvalidBookingException
+HotelHubException <|-- RoomNotAvailableException
+HotelHubException <|-- InvalidStateTransitionException
+HotelHubException <|-- EntityNotFoundException
+HotelHubException <|-- PaymentException
+HotelHubException <|-- UndoNotAllowedException
+@enduml

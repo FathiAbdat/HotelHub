@@ -1,0 +1,12 @@
+@startuml
+!pragma layout smetana
+skinparam defaultFontSize 14
+left to right direction
+abstract class RoomCreator <<Creator>>
+class SingleRoomCreator <<ConcreteCreator>>
+class SingleRoom <<Product>>
+RoomCreator <|-- SingleRoomCreator
+SingleRoomCreator ..> SingleRoom : creates
+RoomFileLoader --> RoomFactoryRegistry
+RoomFactoryRegistry o-- RoomCreator
+@enduml

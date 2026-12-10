@@ -6,7 +6,7 @@ The original `legacy-hotel/` folder and the two classes in `payment-sdk/` are pr
 ## Requirements
 
 - JDK 17 or newer (`java` and `javac` on `PATH`)
-- PowerShell 7+ for the included scripts
+- PowerShell 7+ for the `.ps1` scripts; macOS/Linux can use the supplied shell test script
 - Maven is optional; the project has no external runtime dependencies
 
 ## Build and run
@@ -30,6 +30,9 @@ Maven users can instead run:
 ```text
 mvn compile exec:java
 ```
+
+On macOS/Linux, build and verify with `sh scripts/test.sh`, then start the interactive menu with
+`java -cp build/classes hotelhub.Main rooms.txt`.
 
 ## Main features
 
@@ -74,5 +77,17 @@ rooms.txt                 room configuration
 - `docs/HotelHub_Design_Document.md`
 - `docs/HotelHub_Class_Diagram.puml`
 
-Part D cannot be implemented until the instructor announces the change request. The design document
-contains a clearly marked Change Impact Report template for that future change.
+## Verification
+
+Run `sh scripts/test.sh` on macOS/Linux, or `./scripts/test.ps1` in PowerShell.
+This compiles Java 17 sources and runs all 24 acceptance scenarios plus eight focused regression checks.
+
+Monthly revenue is assigned to the booking check-in month; occupancy uses the nights within each month.
+Use a reviewed pull request to integrate this branch. Human approval remains pending.
+
+## Regenerate design documentation
+
+Install Python `reportlab` and obtain PlantUML 1.2025.2 or newer.
+Render the authored detail/pattern sources in `docs/diagrams` using PlantUML's PNG output,
+then run `python tools/generate_design_pdf.py`.
+Smetana layout is selected in the sources, so Graphviz is optional.

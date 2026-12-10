@@ -14,6 +14,7 @@ from reportlab.lib.styles import ParagraphStyle, getSampleStyleSheet
 from reportlab.lib.units import mm
 from reportlab.platypus import (
     KeepTogether,
+    Image,
     PageBreak,
     Paragraph,
     Preformatted,
@@ -91,6 +92,9 @@ def styles():
         name="Bulletx", parent=base["BodyText"], fontName="Helvetica",
         fontSize=9.2, leading=12, leftIndent=12, firstLineIndent=-8, spaceAfter=2,
     ))
+    for name in ("H1x", "H2x", "H3x"):
+        base[name].keepWithNext = True
+    base.add(ParagraphStyle(name="CodeLabel", parent=base["Bodyx"], keepWithNext=True))
     return base
 
 
@@ -194,6 +198,8 @@ def parse_markdown(source: str, style_sheet) -> list:
         nonlocal cover_subtitle_pending
         if paragraph:
             paragraph_style = style_sheet["CoverSub"] if cover_subtitle_pending else style_sheet["Bodyx"]
+            if paragraph == ["Legacy code:"]:
+                paragraph_style = style_sheet["CodeLabel"]
             story.append(Paragraph(inline_markup(" ".join(paragraph)), paragraph_style))
             paragraph.clear()
             cover_subtitle_pending = False
@@ -201,6 +207,17 @@ def parse_markdown(source: str, style_sheet) -> list:
     while index < len(lines):
         line = lines[index]
         stripped = line.strip()
+        image_match = re.fullmatch(r"!\[([^]]*)\]\(([^)]+)\)", stripped)
+        if image_match and not in_code:
+            flush_paragraph()
+            graphic = Image(str(SOURCE.parent / image_match.group(2)))
+            factor = min(1.0, 720 / graphic.imageWidth, (280 if "pattern-" in image_match.group(2) else 385) / graphic.imageHeight)
+            graphic.drawWidth = graphic.imageWidth * factor
+            graphic.drawHeight = graphic.imageHeight * factor
+            story.append(graphic)
+            story.append(Spacer(1, 7))
+            index += 1
+            continue
         if stripped.startswith("```"):
             flush_paragraph()
             if in_code:
@@ -248,10 +265,13 @@ def parse_markdown(source: str, style_sheet) -> list:
         elif stripped.startswith("### "):
             flush_paragraph()
             story.append(Paragraph(inline_markup(stripped[4:]), style_sheet["H2x"]))
+            if stripped.startswith("### Class detail:") or (stripped.startswith("### 4.") and not stripped.startswith("### 4.1 ")):
+                story.insert(len(story) - 1, PageBreak())
             if stripped.startswith("### 3.3"):
-                story.append(Spacer(1, 5))
-                story.append(architecture_overview())
-                story.append(Spacer(1, 7))
+                heading = story.pop()
+                story.append(KeepTogether([
+                    heading, Spacer(1, 5), architecture_overview(), Spacer(1, 7)
+                ]))
         elif stripped.startswith("#### "):
             flush_paragraph()
             story.append(Paragraph(inline_markup(stripped[5:]), style_sheet["H3x"]))

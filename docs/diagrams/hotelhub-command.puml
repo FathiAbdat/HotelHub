@@ -1,0 +1,38 @@
+@startuml
+!pragma layout smetana
+left to right direction
+skinparam classAttributeIconSize 0
+skinparam defaultFontSize 14
+scale max 1800 width
+title hotelhub.command - class detail
+package "hotelhub.command" as command {
+  interface "Command" as Command <<Command>> {
+    +name(): String
+    +execute()
+    +undo()
+  }
+  class "CreateBookingCommand" as CreateBookingCommand <<Concrete Command>>
+  class "CheckInCommand" as CheckInCommand <<Concrete Command>>
+  class "CheckOutCommand" as CheckOutCommand <<Concrete Command>>
+  class "CancelBookingCommand" as CancelBookingCommand <<Concrete Command>>
+  class "CommandHistory" as CommandHistory <<Invoker>> {
+    -undoStack: Deque<Command>
+    -redoStack: Deque<Command>
+    +execute(Command)
+    +undo()
+    +redo()
+  }
+}
+class "hotelhub.audit.AuditLog" as AuditLog <<context>>
+class "hotelhub.service.BookingService" as BookingService <<context>>
+Command <|.. CreateBookingCommand
+Command <|.. CheckInCommand
+Command <|.. CheckOutCommand
+Command <|.. CancelBookingCommand
+CommandHistory o-- "0..*" Command
+CreateBookingCommand --> BookingService
+CheckInCommand --> BookingService
+CheckOutCommand --> BookingService
+CancelBookingCommand --> BookingService
+CommandHistory --> AuditLog
+@enduml

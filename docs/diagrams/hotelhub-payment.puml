@@ -1,0 +1,50 @@
+@startuml
+!pragma layout smetana
+left to right direction
+skinparam classAttributeIconSize 0
+skinparam defaultFontSize 14
+scale max 1800 width
+title hotelhub.payment - class detail
+package "hotelhub.payment" as payment {
+  interface "PaymentGateway" as PaymentGateway <<Target>> {
+    +id(): String
+    +charge(Money, String, String): PaymentReceipt
+    +refund(PaymentReceipt, Money)
+  }
+  class "PaymentReceipt" as PaymentReceipt {
+    -gatewayId: String
+    -transactionId: String
+  }
+  class "PayFastAdapter" as PayFastAdapter <<Adapter>> {
+    -client: PayFastClient
+    -merchantKey: String
+    +charge(Money, String, String): PaymentReceipt
+    +refund(PaymentReceipt, Money)
+  }
+  class "GlobalPayAdapter" as GlobalPayAdapter <<Adapter>> {
+    -gateway: GlobalPayGateway
+    -apiToken: String
+    +charge(Money, String, String): PaymentReceipt
+    +refund(PaymentReceipt, Money)
+  }
+  class "PaymentGatewayRegistry" as PaymentGatewayRegistry {
+    -gateways: Map<String, PaymentGateway>
+    +register(PaymentGateway): PaymentGatewayRegistry
+    +find(String): PaymentGateway
+  }
+  class "PaymentConfiguration" as PaymentConfiguration {
+    -activeGateway: PaymentGateway
+    +switchTo(PaymentGateway)
+  }
+}
+class "hotelhub.booking.Booking" as Booking <<context>>
+class "com.thirdparty.GlobalPayGateway" as SDKGlobalPayGateway <<context>>
+class "com.thirdparty.PayFastClient" as SDKPayFastClient <<context>>
+PaymentGateway <|.. PayFastAdapter
+PaymentGateway <|.. GlobalPayAdapter
+PayFastAdapter ..> SDKPayFastClient : adapts
+GlobalPayAdapter ..> SDKGlobalPayGateway : adapts
+PaymentConfiguration o-- PaymentGateway
+PaymentGatewayRegistry o-- "2" PaymentGateway
+Booking o-- "0..1" PaymentReceipt
+@enduml

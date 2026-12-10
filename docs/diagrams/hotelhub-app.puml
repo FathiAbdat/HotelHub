@@ -1,0 +1,37 @@
+@startuml
+!pragma layout smetana
+left to right direction
+skinparam classAttributeIconSize 0
+skinparam defaultFontSize 14
+scale max 1800 width
+title hotelhub.app - class detail
+package "hotelhub.app" as app {
+  class "HotelHubEnvironment" as HotelHubEnvironment {
+    -bookings: BookingService
+    -housekeeping: HousekeepingService
+    -pricingPolicies: PricingPolicyContext
+    -paymentConfiguration: PaymentConfiguration
+    -commands: CommandHistory
+    -auditLog: AuditLog
+    -reports: ReportService
+  }
+  class "ConsoleMenu" as ConsoleMenu {
+    -env: HotelHubEnvironment
+    -roomsFile: Path
+    +run()
+  }
+  class "AcceptanceScenarioRunner.Flow" as AcceptanceFlow <<record>> {
+    -env: HotelHubEnvironment
+    -booking: Booking
+  }
+  class "AcceptanceScenarioRunner" as AcceptanceScenarioRunner {
+    -roomsFile: Path
+    +runAll(): boolean
+  }
+}
+class "hotelhub.Main" as MainRoot <<context>>
+AcceptanceScenarioRunner *-- AcceptanceFlow
+MainRoot ..> HotelHubEnvironment : creates
+ConsoleMenu --> HotelHubEnvironment
+AcceptanceScenarioRunner ..> HotelHubEnvironment
+@enduml

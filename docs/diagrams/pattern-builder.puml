@@ -1,0 +1,10 @@
+@startuml
+!pragma layout smetana
+skinparam defaultFontSize 14
+left to right direction
+class BookingBuilder <<Builder>>
+class Booking <<Product>>
+interface PricingPolicy
+BookingBuilder ..> Booking : builds
+BookingBuilder --> PricingPolicy
+@enduml
