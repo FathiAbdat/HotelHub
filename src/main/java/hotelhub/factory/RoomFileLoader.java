@@ -8,8 +8,11 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Locale;
 import java.util.Objects;
+import java.util.Set;
 
 public final class RoomFileLoader {
     private final RoomFactoryRegistry registry;
@@ -21,6 +24,7 @@ public final class RoomFileLoader {
     public List<Room> load(Path path) {
         try {
             List<Room> rooms = new ArrayList<>();
+            Set<Integer> roomNumbers = new HashSet<>();
             int lineNumber = 0;
             for (String rawLine : Files.readAllLines(path)) {
                 lineNumber++;
@@ -33,8 +37,11 @@ public final class RoomFileLoader {
                     throw new InvalidBookingException("Invalid rooms.txt line " + lineNumber + ": " + rawLine);
                 }
                 int number = Integer.parseInt(parts[1].trim());
+                if (!roomNumbers.add(number)) {
+                    throw new InvalidBookingException("Duplicate room number " + number + " at line " + lineNumber);
+                }
                 RoomStatus status = parts.length == 3
-                        ? RoomStatus.valueOf(parts[2].trim().toUpperCase())
+                        ? RoomStatus.valueOf(parts[2].trim().toUpperCase(Locale.ROOT))
                         : RoomStatus.AVAILABLE;
                 rooms.add(registry.creatorFor(parts[0]).create(number, status));
             }
