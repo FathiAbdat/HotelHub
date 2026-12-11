@@ -11,10 +11,10 @@ The original `legacy-hotel/` folder and the two classes in `payment-sdk/` are pr
 
 ## Build and run
 
-To check the prepared integration version explicitly:
+To download the final submission version from `main`:
 
 ```text
-git clone --branch integration https://github.com/FathiAbdat/HotelHub.git
+git clone https://github.com/FathiAbdat/HotelHub.git
 cd HotelHub
 ```
 
@@ -90,7 +90,7 @@ Run `sh scripts/test.sh` on macOS/Linux, or `./scripts/test.ps1` in PowerShell.
 This compiles Java 17 sources and runs all 24 acceptance scenarios plus 16 focused regression checks.
 
 Monthly revenue is assigned to the booking check-in month; occupancy uses the nights within each month.
-Feature PRs #3, #4 and #5 were reviewed and merged into `integration`. The final integration cleanup adds an injected housekeeping task repository and its regression checks. This branch is the current validation target; `main` has not been updated.
+Feature PRs #3, #4 and #5 were reviewed and merged into `integration`. The final integration cleanup adds an injected housekeeping task repository and its regression checks. The validated integration was merged into `main` through PR #6. The default `main` branch is the final submission target.
 
 ## Regenerate design documentation
 
