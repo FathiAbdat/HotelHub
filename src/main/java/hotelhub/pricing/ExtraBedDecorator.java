@@ -8,6 +8,9 @@ public final class ExtraBedDecorator extends PriceDecorator {
 
     public ExtraBedDecorator(PriceCalculator delegate, long nights) {
         super(delegate);
+        if (nights < 0) {
+            throw new IllegalArgumentException("Night count must not be negative");
+        }
         this.nights = nights;
     }
 

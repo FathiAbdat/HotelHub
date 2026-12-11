@@ -15,6 +15,8 @@ import java.util.Objects;
 import java.util.Set;
 
 public final class ReportService {
+    // The reporting requirement includes only these statuses, even when a cancelled
+    // booking retains part of its payment after a partial refund.
     private static final Set<BookingStatus> REVENUE_STATUSES = Set.of(
             BookingStatus.CONFIRMED,
             BookingStatus.CHECKED_IN,
