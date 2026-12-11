@@ -1,8 +1,10 @@
 import hotelhub.Main;
 import hotelhub.app.HotelHubEnvironment;
 import hotelhub.booking.Booking;
+import hotelhub.booking.BookingStatus;
 import hotelhub.command.CancelBookingCommand;
 import hotelhub.command.CheckInCommand;
+import hotelhub.command.CreateBookingCommand;
 import hotelhub.exception.InvalidStateTransitionException;
 import hotelhub.exception.RoomNotAvailableException;
 import hotelhub.model.DateRange;
@@ -13,6 +15,7 @@ import hotelhub.pricing.AirportPickupDecorator;
 import hotelhub.pricing.ExtraBedDecorator;
 import hotelhub.pricing.LateCheckoutDecorator;
 import hotelhub.pricing.PriceCalculator;
+import hotelhub.pricing.RamadanOfferPricingPolicy;
 import java.math.BigDecimal;
 import java.nio.file.Path;
 import java.time.Clock;
@@ -36,6 +39,86 @@ public final class RequirementsRegressionTest {
         System.out.println("PROBE " + (passed ? "PASS " : "FAIL ") + name + " | " + detail);
         if (!passed) throw new AssertionError(name + ": " + detail);
     }
+    private static CreateBookingCommand creation(HotelHubEnvironment e) {
+        return new CreateBookingCommand(e.bookings(), e.bookings().newBookingBuilder()
+                .guest(new Guest("Redo guest", new Email("redo@example.com"), null, MembershipLevel.REGULAR))
+                .room(e.bookings().findRoom(101))
+                .dates(new DateRange(LocalDate.of(2027, 3, 10), LocalDate.of(2027, 3, 13)))
+                .withAirportPickup().specialRequests("Quiet room"));
+    }
+
+    private static void creationRedoChecks() {
+        HotelHubEnvironment sequence = env("2027-03-01");
+        CreateBookingCommand create = creation(sequence);
+        sequence.commands().execute(create);
+        Booking original = create.booking();
+        sequence.commands().execute(new CancelBookingCommand(sequence.bookings(), original.id()));
+        sequence.commands().undo();
+        sequence.commands().undo();
+        sequence.commands().redo();
+        sequence.commands().redo();
+        long redoAuditEntries = sequence.auditLog().entries().stream()
+                .filter(line -> line.contains("COMMAND REDO ")).count();
+        result("Multi-level create/cancel redo preserves booking identity",
+                create.booking() == original
+                        && sequence.bookings().findBooking(original.id()) == original
+                        && original.status() == BookingStatus.CANCELLED
+                        && sequence.bookings().bookings().size() == 1
+                        && sequence.commands().undoCount() == 2
+                        && sequence.commands().redoCount() == 0 && redoAuditEntries == 2,
+                "Original booking=" + original.id() + "; final state=" + original.status());
+
+        HotelHubEnvironment conflict = env("2027-03-01");
+        CreateBookingCommand reserved = creation(conflict);
+        conflict.commands().execute(reserved);
+        Booking removed = reserved.booking();
+        conflict.commands().undo();
+        Booking replacement = book(conflict, 101, "2027-03-10", "2027-03-13");
+        boolean rejected = false;
+        try { conflict.commands().redo(); }
+        catch (RoomNotAvailableException expected) { rejected = true; }
+        boolean intact = rejected && conflict.commands().redoCount() == 1
+                && conflict.bookings().bookings().size() == 1
+                && conflict.bookings().bookings().get(0) == replacement;
+        conflict.bookings().cancel(replacement.id());
+        conflict.commands().redo();
+        result("Creation redo rejects conflicts and can be retried",
+                intact && conflict.bookings().findBooking(removed.id()) == removed,
+                "Conflict rejected=" + rejected + "; original identity restored on retry");
+
+        HotelHubEnvironment maintenance = env("2027-03-01");
+        CreateBookingCommand closedRoom = creation(maintenance);
+        maintenance.commands().execute(closedRoom);
+        Booking closed = closedRoom.booking();
+        maintenance.commands().undo();
+        closed.room().markMaintenance();
+        rejected = false;
+        try { maintenance.commands().redo(); }
+        catch (RoomNotAvailableException expected) { rejected = true; }
+        intact = rejected && maintenance.commands().redoCount() == 1
+                && maintenance.bookings().bookings().isEmpty();
+        closed.room().markAvailable();
+        maintenance.commands().redo();
+        result("Creation redo revalidates room maintenance",
+                intact && maintenance.bookings().findBooking(closed.id()) == closed,
+                "Maintenance rejected=" + rejected + "; original identity restored on retry");
+
+        HotelHubEnvironment price = env("2027-03-01");
+        CreateBookingCommand priced = creation(price);
+        price.commands().execute(priced);
+        Booking quoted = priced.booking();
+        price.commands().undo();
+        price.pricingPolicies().switchTo(new RamadanOfferPricingPolicy());
+        price.commands().redo();
+        Booking restored = price.bookings().findBooking(quoted.id());
+        result("Creation redo preserves the original quote and requests",
+                restored == quoted && restored.total().toString().equals("197.20")
+                        && restored.pricingPolicyName().equals("STANDARD")
+                        && restored.extras().equals(java.util.List.of("AIRPORT_PICKUP"))
+                        && restored.specialRequests().equals("Quiet room"),
+                "Total=" + restored.total() + "; policy=" + restored.pricingPolicyName());
+    }
+
     public static void main(String[] args) {
         rooms = Path.of(args[0]);
         HotelHubEnvironment monthly = env("2027-03-01");
@@ -117,5 +200,6 @@ public final class RequirementsRegressionTest {
         long feb = crossMonth.reports().generate(YearMonth.of(2027, 2)).bookedRoomNights();
         result("Occupancy splits nights across month boundaries", jan == 1 && feb == 1,
                 "January=" + jan + "; February=" + feb);
+        creationRedoChecks();
     }
 }

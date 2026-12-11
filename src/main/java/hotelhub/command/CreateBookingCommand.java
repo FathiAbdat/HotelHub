@@ -17,7 +17,13 @@ public final class CreateBookingCommand implements Command {
     }
 
     @Override public String name() { return "CreateBooking"; }
-    @Override public void execute() { booking = service.createBooking(builder); }
+    @Override public void execute() {
+        if (booking == null) {
+            booking = service.createBooking(builder);
+        } else {
+            service.restoreNewBooking(booking);
+        }
+    }
     @Override public void undo() { service.removeNewBooking(booking.id()); }
     public Booking booking() { return booking; }
 }

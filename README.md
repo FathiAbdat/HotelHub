@@ -80,7 +80,7 @@ rooms.txt                 room configuration
 ## Verification
 
 Run `sh scripts/test.sh` on macOS/Linux, or `./scripts/test.ps1` in PowerShell.
-This compiles Java 17 sources and runs all 24 acceptance scenarios plus eight focused regression checks.
+This compiles Java 17 sources and runs all 24 acceptance scenarios plus 12 focused regression checks.
 
 Monthly revenue is assigned to the booking check-in month; occupancy uses the nights within each month.
 Use a reviewed pull request to integrate this branch. Human approval remains pending.

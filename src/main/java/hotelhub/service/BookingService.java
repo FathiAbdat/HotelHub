@@ -68,6 +68,21 @@ public final class BookingService {
         return booking;
     }
 
+    /** Restore a removed creation without changing its identity or stored quote. */
+    public void restoreNewBooking(Booking booking) {
+        Objects.requireNonNull(booking, "booking");
+        if (!booking.state().canRemoveAsNewBooking()) {
+            throw new InvalidStateTransitionException("Only a removed PENDING booking can be restored");
+        }
+        if (bookingRepository.findById(booking.id()).isPresent()) {
+            throw new InvalidStateTransitionException("Booking already exists: " + booking.id());
+        }
+        booking.room().ensureReservable();
+        ensureRoomAvailable(booking);
+        bookingRepository.save(booking);
+        publish(BookingEventType.BOOKING_CREATED, booking, "Booking creation redone; original booking restored as PENDING");
+    }
+
     public void pay(UUID bookingId) {
         Booking booking = findBooking(bookingId);
         booking.ensurePaymentAllowed();

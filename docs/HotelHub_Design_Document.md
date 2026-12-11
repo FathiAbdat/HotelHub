@@ -259,7 +259,10 @@ side-effects must be understood; this implementation uses synchronous, determini
 Receptionist actions are objects with `execute()` and `undo()`. `CommandHistory` maintains separate
 undo and redo stacks and writes execute/undo/redo activity to the audit log. Check-out undo restores
 the booking, room and housekeeping task consistently. A refunded cancellation refuses undo because
-money has already left the system. Without Command, the menu would need to remember and reverse individual service calls itself. The trade-off is snapshot/reversal logic in each command.
+money has already left the system. Redoing creation restores the original removed PENDING booking,
+including its UUID, stored price, extras and requests, so later commands keep a valid reference.
+Restoration rechecks maintenance and overlapping reservations before saving; a refused redo keeps its
+history entry for retry. Without Command, the menu would need to remember and reverse individual service calls itself. The trade-off is snapshot/reversal logic in each command.
 
 ## 5. Important business workflows
 
@@ -298,7 +301,7 @@ The project compiles with JDK 17 and no third-party runtime dependencies. The ac
 .\scripts\acceptance.ps1
 ```
 
-Observed result: **24/24 scenarios passed**, plus **8/8 focused regression checks passed**, covering P1-P5, Y1-Y3, R1-R5, L1-L8 and U1-U3.
+Observed result: **24/24 scenarios passed**, plus **12/12 focused regression checks passed**, covering P1-P5, Y1-Y3, R1-R5, L1-L8 and U1-U3.
 The tests use isolated in-memory environments and fixed clocks, including the exact totals 174.00,
 231.42, 1702.56, 266.22 and 3784.50.
 

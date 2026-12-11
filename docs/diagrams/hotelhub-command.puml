@@ -11,7 +11,11 @@ package "hotelhub.command" as command {
     +execute()
     +undo()
   }
-  class "CreateBookingCommand" as CreateBookingCommand <<Concrete Command>>
+  class "CreateBookingCommand" as CreateBookingCommand <<Concrete Command>> {
+    -booking: Booking
+    +execute()
+    +undo()
+  }
   class "CheckInCommand" as CheckInCommand <<Concrete Command>>
   class "CheckOutCommand" as CheckOutCommand <<Concrete Command>>
   class "CancelBookingCommand" as CancelBookingCommand <<Concrete Command>>

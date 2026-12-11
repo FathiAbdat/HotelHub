@@ -329,6 +329,7 @@ package "hotelhub.service" as service {
   class "BookingService" as BookingService {
     +newBookingBuilder(): BookingBuilder
     +createBooking(BookingBuilder): Booking
+    +restoreNewBooking(Booking)
     +pay(UUID)
     +checkIn(UUID)
     +checkOut(UUID)
@@ -353,7 +354,11 @@ package "hotelhub.command" as command {
     +execute()
     +undo()
   }
-  class "CreateBookingCommand" as CreateBookingCommand <<Concrete Command>>
+  class "CreateBookingCommand" as CreateBookingCommand <<Concrete Command>> {
+    -booking: Booking
+    +execute()
+    +undo()
+  }
   class "CheckInCommand" as CheckInCommand <<Concrete Command>>
   class "CheckOutCommand" as CheckOutCommand <<Concrete Command>>
   class "CancelBookingCommand" as CancelBookingCommand <<Concrete Command>>

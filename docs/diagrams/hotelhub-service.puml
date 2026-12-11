@@ -9,6 +9,7 @@ package "hotelhub.service" as service {
   class "BookingService" as BookingService {
     +newBookingBuilder(): BookingBuilder
     +createBooking(BookingBuilder): Booking
+    +restoreNewBooking(Booking)
     +pay(UUID)
     +checkIn(UUID)
     +checkOut(UUID)
