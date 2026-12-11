@@ -1,0 +1,53 @@
+@startuml
+!pragma layout smetana
+left to right direction
+skinparam classAttributeIconSize 0
+skinparam defaultFontSize 14
+scale max 1800 width
+title hotelhub.pricing - class detail
+package "hotelhub.pricing" as pricing {
+  interface "PriceCalculator" as PriceCalculator {
+    +calculate(): BigDecimal
+  }
+  class "BaseRoomPriceCalculator" as BaseRoomPriceCalculator
+  abstract class "PriceDecorator" as PriceDecorator <<Decorator>> {
+    #delegate: PriceCalculator
+  }
+  class "ExtraBedDecorator" as ExtraBedDecorator <<Concrete Decorator>>
+  class "AirportPickupDecorator" as AirportPickupDecorator <<Concrete Decorator>>
+  class "LateCheckoutDecorator" as LateCheckoutDecorator <<Concrete Decorator>>
+  class "PricingContext" as PricingContext {
+    -guest: Guest
+    -dates: DateRange
+  }
+  interface "PricingPolicy" as PricingPolicy <<Strategy>> {
+    +apply(BigDecimal, PricingContext): BigDecimal
+    +name(): String
+  }
+  class "StandardPricingPolicy" as StandardPricingPolicy <<Concrete Strategy>>
+  class "RamadanOfferPricingPolicy" as RamadanOfferPricingPolicy <<Concrete Strategy>>
+  class "PricingPolicyContext" as PricingPolicyContext {
+    -activePolicy: PricingPolicy
+    +switchTo(PricingPolicy)
+  }
+  interface "RefundPolicy" as RefundPolicy <<Strategy>> {
+    +calculate(Booking, LocalDate): Money
+  }
+  class "StandardRefundPolicy" as StandardRefundPolicy <<Concrete Strategy>>
+  class "NoRefundPolicy" as NoRefundPolicy <<Concrete Strategy>>
+}
+class "hotelhub.booking.BookingBuilder" as BookingBuilder <<context>>
+PriceCalculator <|.. BaseRoomPriceCalculator
+PriceCalculator <|.. PriceDecorator
+PriceDecorator <|-- ExtraBedDecorator
+PriceDecorator <|-- AirportPickupDecorator
+PriceDecorator <|-- LateCheckoutDecorator
+PriceDecorator o-- PriceCalculator
+PricingPolicy <|.. StandardPricingPolicy
+PricingPolicy <|.. RamadanOfferPricingPolicy
+PricingPolicyContext o-- PricingPolicy
+RefundPolicy <|.. StandardRefundPolicy
+RefundPolicy <|.. NoRefundPolicy
+BookingBuilder ..> PriceCalculator
+BookingBuilder ..> PricingPolicy
+@enduml

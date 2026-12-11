@@ -1,0 +1,12 @@
+@startuml
+!pragma layout smetana
+skinparam defaultFontSize 14
+left to right direction
+class BookingEventPublisher <<Subject>>
+interface BookingEventListener <<Observer>>
+BookingEventPublisher o-- "0..*" BookingEventListener
+BookingEventListener <|.. EmailNotificationListener
+BookingEventListener <|.. SmsNotificationListener
+BookingEventListener <|.. HousekeepingEventListener
+BookingEventListener <|.. AuditLogListener
+@enduml

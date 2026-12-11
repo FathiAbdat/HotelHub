@@ -1,0 +1,17 @@
+@startuml
+!pragma layout smetana
+skinparam defaultFontSize 14
+left to right direction
+interface Command <<Command>>
+class CommandHistory <<Invoker>>
+class BookingService <<Receiver>>
+CommandHistory o-- "0..*" Command
+Command <|.. CreateBookingCommand
+Command <|.. CheckInCommand
+Command <|.. CheckOutCommand
+Command <|.. CancelBookingCommand
+CreateBookingCommand --> BookingService
+CheckInCommand --> BookingService
+CheckOutCommand --> BookingService
+CancelBookingCommand --> BookingService
+@enduml

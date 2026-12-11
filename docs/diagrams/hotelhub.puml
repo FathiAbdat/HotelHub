@@ -1,0 +1,14 @@
+@startuml
+!pragma layout smetana
+left to right direction
+skinparam classAttributeIconSize 0
+skinparam defaultFontSize 14
+scale max 1800 width
+title hotelhub - class detail
+package hotelhub {
+  class "Main" as MainRoot <<Composition Root>> {
+    +main(String[])
+    +createEnvironment(Path, Clock): HotelHubEnvironment
+  }
+}
+@enduml

@@ -1,0 +1,477 @@
+@startuml HotelHub_Class_Diagram
+title HotelHub - Final Class Diagram
+!pragma layout smetana
+skinparam classStereotypeFontSize 10
+left to right direction
+skinparam packageStyle rectangle
+skinparam classAttributeIconSize 0
+skinparam linetype ortho
+hide empty members
+
+package "hotelhub.model" as model {
+  class "Money" as Money <<Value Object>> {
+    -amount: BigDecimal
+    +from(BigDecimal): Money
+    +add(Money): Money
+    +multiply(BigDecimal): Money
+  }
+  class "Email" as Email <<Value Object>> {
+    -value: String
+    +value(): String
+  }
+  class "DateRange" as DateRange <<Value Object>> {
+    -checkIn: LocalDate
+    -checkOut: LocalDate
+    +nights(): long
+    +overlaps(DateRange): boolean
+  }
+  enum "MembershipLevel" as MembershipLevel {
+    REGULAR
+    SILVER
+    GOLD
+    +priceFactor(): BigDecimal
+  }
+  enum "RoomStatus" as RoomStatus {
+    AVAILABLE
+    OCCUPIED
+    DIRTY
+    MAINTENANCE
+  }
+  abstract class "Room" as Room {
+    -number: int
+    -status: RoomStatus
+    +type(): String
+    +chargeFor(DateRange): BigDecimal
+    +ensureReservable()
+    +ensureReadyForCheckIn()
+    +markOccupied()
+    +markDirty()
+    +markAvailable()
+  }
+  class "SingleRoom" as SingleRoom
+  class "DoubleRoom" as DoubleRoom
+  class "SuiteRoom" as SuiteRoom
+  class "Guest" as Guest {
+    -id: UUID
+    -name: String
+    -email: Email
+    -phoneNumber: String
+    -membershipLevel: MembershipLevel
+  }
+  Room <|-- SingleRoom
+  Room <|-- DoubleRoom
+  Room <|-- SuiteRoom
+  Room *-- RoomStatus
+  Guest *-- Email
+  Guest *-- MembershipLevel
+}
+
+package "hotelhub.booking" as booking {
+  enum "BookingStatus" as BookingStatus {
+    PENDING
+    CONFIRMED
+    CHECKED_IN
+    CHECKED_OUT
+    CANCELLED
+    NO_SHOW
+  }
+  interface "BookingState" as BookingState <<State>> {
+    +status(): BookingStatus
+    +pay(Booking)
+    +checkIn(Booking)
+    +checkOut(Booking)
+    +cancel(Booking)
+  }
+  class "PendingState" as PendingState <<ConcreteState>>
+  class "ConfirmedState" as ConfirmedState <<ConcreteState>>
+  class "CheckedInState" as CheckedInState <<ConcreteState>>
+  class "CheckedOutState" as CheckedOutState <<ConcreteState>>
+  class "CancelledState" as CancelledState <<ConcreteState>>
+  class "NoShowState" as NoShowState <<ConcreteState>>
+  class "Booking" as Booking {
+    -id: UUID
+    -guest: Guest
+    -room: Room
+    -dates: DateRange
+    -total: Money
+    -state: BookingState
+    +confirmPayment(PaymentReceipt)
+    +checkIn()
+    +checkOut()
+    +cancel(Money, boolean)
+  }
+  class "BookingBuilder" as BookingBuilder <<Builder>> {
+    -guest: Guest
+    -room: Room
+    -dates: DateRange
+    +withExtraBed(): BookingBuilder
+    +withAirportPickup(): BookingBuilder
+    +withLateCheckout(): BookingBuilder
+    +build(): Booking
+  }
+  BookingState <|.. PendingState
+  BookingState <|.. ConfirmedState
+  BookingState <|.. CheckedInState
+  BookingState <|.. CheckedOutState
+  BookingState <|.. CancelledState
+  BookingState <|.. NoShowState
+  Booking *-- BookingState
+  Booking --> "1" Guest
+  Guest -- "0..*" Booking
+  Booking --> "1" Room
+  Room -- "0..*" Booking
+  Booking *-- DateRange
+  Booking *-- Money
+  BookingBuilder ..> Booking : creates
+}
+
+package "hotelhub.pricing" as pricing {
+  interface "PriceCalculator" as PriceCalculator {
+    +calculate(): BigDecimal
+  }
+  class "BaseRoomPriceCalculator" as BaseRoomPriceCalculator
+  abstract class "PriceDecorator" as PriceDecorator <<Decorator>> {
+    #delegate: PriceCalculator
+  }
+  class "ExtraBedDecorator" as ExtraBedDecorator <<Concrete Decorator>>
+  class "AirportPickupDecorator" as AirportPickupDecorator <<Concrete Decorator>>
+  class "LateCheckoutDecorator" as LateCheckoutDecorator <<Concrete Decorator>>
+  class "PricingContext" as PricingContext {
+    -guest: Guest
+    -dates: DateRange
+  }
+  interface "PricingPolicy" as PricingPolicy <<Strategy>> {
+    +apply(BigDecimal, PricingContext): BigDecimal
+    +name(): String
+  }
+  class "StandardPricingPolicy" as StandardPricingPolicy <<Concrete Strategy>>
+  class "RamadanOfferPricingPolicy" as RamadanOfferPricingPolicy <<Concrete Strategy>>
+  class "PricingPolicyContext" as PricingPolicyContext {
+    -activePolicy: PricingPolicy
+    +switchTo(PricingPolicy)
+  }
+  interface "RefundPolicy" as RefundPolicy <<Strategy>> {
+    +calculate(Booking, LocalDate): Money
+  }
+  class "StandardRefundPolicy" as StandardRefundPolicy <<Concrete Strategy>>
+  class "NoRefundPolicy" as NoRefundPolicy <<Concrete Strategy>>
+  PriceCalculator <|.. BaseRoomPriceCalculator
+  PriceCalculator <|.. PriceDecorator
+  PriceDecorator <|-- ExtraBedDecorator
+  PriceDecorator <|-- AirportPickupDecorator
+  PriceDecorator <|-- LateCheckoutDecorator
+  PriceDecorator o-- PriceCalculator
+  PricingPolicy <|.. StandardPricingPolicy
+  PricingPolicy <|.. RamadanOfferPricingPolicy
+  PricingPolicyContext o-- PricingPolicy
+  RefundPolicy <|.. StandardRefundPolicy
+  RefundPolicy <|.. NoRefundPolicy
+  BookingBuilder ..> PriceCalculator
+  BookingBuilder ..> PricingPolicy
+}
+
+package "hotelhub.factory" as factory {
+  abstract class "RoomCreator" as RoomCreator <<Factory Method>> {
+    +create(int, RoomStatus): Room
+    #createRoom(int, RoomStatus): Room
+  }
+  class "SingleRoomCreator" as SingleRoomCreator <<Concrete Creator>>
+  class "DoubleRoomCreator" as DoubleRoomCreator <<Concrete Creator>>
+  class "SuiteRoomCreator" as SuiteRoomCreator <<Concrete Creator>>
+  class "RoomFactoryRegistry" as RoomFactoryRegistry {
+    -creators: Map
+    +register(String, RoomCreator)
+    +creatorFor(String): RoomCreator
+  }
+  class "RoomFileLoader" as RoomFileLoader {
+    +load(Path): List<Room>
+  }
+  RoomCreator <|-- SingleRoomCreator
+  RoomCreator <|-- DoubleRoomCreator
+  RoomCreator <|-- SuiteRoomCreator
+  SingleRoomCreator ..> SingleRoom
+  DoubleRoomCreator ..> DoubleRoom
+  SuiteRoomCreator ..> SuiteRoom
+  RoomFileLoader --> RoomFactoryRegistry
+}
+
+package "hotelhub.repository" as repository {
+  interface "RoomRepository" as RoomRepository {
+    +save(Room)
+    +findByNumber(int): Optional<Room>
+    +findAll(): List<Room>
+  }
+  class "InMemoryRoomRepository" as InMemoryRoomRepository
+  interface "BookingRepository" as BookingRepository {
+    +save(Booking)
+    +findById(UUID): Optional<Booking>
+    +findAll(): List<Booking>
+    +delete(UUID)
+  }
+  class "InMemoryBookingRepository" as InMemoryBookingRepository
+  RoomRepository <|.. InMemoryRoomRepository
+  BookingRepository <|.. InMemoryBookingRepository
+}
+
+package "hotelhub.payment" as payment {
+  interface "PaymentGateway" as PaymentGateway <<Target>> {
+    +id(): String
+    +charge(Money, String, String): PaymentReceipt
+    +refund(PaymentReceipt, Money)
+  }
+  class "PaymentReceipt" as PaymentReceipt {
+    -gatewayId: String
+    -transactionId: String
+  }
+  class "PayFastAdapter" as PayFastAdapter <<Adapter>> {
+    -client: PayFastClient
+    -merchantKey: String
+    +charge(Money, String, String): PaymentReceipt
+    +refund(PaymentReceipt, Money)
+  }
+  class "GlobalPayAdapter" as GlobalPayAdapter <<Adapter>> {
+    -gateway: GlobalPayGateway
+    -apiToken: String
+    +charge(Money, String, String): PaymentReceipt
+    +refund(PaymentReceipt, Money)
+  }
+  class "PaymentGatewayRegistry" as PaymentGatewayRegistry {
+    -gateways: Map<String, PaymentGateway>
+    +register(PaymentGateway): PaymentGatewayRegistry
+    +find(String): PaymentGateway
+  }
+  class "PaymentConfiguration" as PaymentConfiguration {
+    -activeGateway: PaymentGateway
+    +switchTo(PaymentGateway)
+  }
+  PaymentGateway <|.. PayFastAdapter
+  PaymentGateway <|.. GlobalPayAdapter
+  PayFastAdapter ..> SDKPayFastClient : adapts
+  GlobalPayAdapter ..> SDKGlobalPayGateway : adapts
+  PaymentConfiguration o-- PaymentGateway
+  PaymentGatewayRegistry o-- "2" PaymentGateway
+  Booking o-- "0..1" PaymentReceipt
+}
+
+package "hotelhub.notification" as notification {
+  enum "BookingEventType" as BookingEventType {
+    BOOKING_CREATED
+    PAYMENT_CONFIRMED
+    CHECKED_IN
+    CHECKED_OUT
+    CANCELLED
+    NO_SHOW
+    CREATION_UNDONE
+    CHECK_IN_UNDONE
+    CHECK_OUT_UNDONE
+    CANCELLATION_UNDONE
+  }
+  class "BookingEvent" as BookingEvent {
+    -type: BookingEventType
+    -booking: Booking
+    -occurredAt: Instant
+    -message: String
+  }
+  interface "BookingEventListener" as BookingEventListener <<Observer>> {
+    +onBookingEvent(BookingEvent)
+  }
+  class "BookingEventPublisher" as BookingEventPublisher <<Subject>> {
+    +addListener(BookingEventListener)
+    +publish(BookingEvent)
+  }
+  class "EmailNotificationListener" as EmailNotificationListener <<Concrete Observer>>
+  class "SmsNotificationListener" as SmsNotificationListener <<Concrete Observer>>
+  class "HousekeepingEventListener" as HousekeepingEventListener <<Concrete Observer>>
+  class "AuditLogListener" as AuditLogListener <<Concrete Observer>>
+  BookingEventListener <|.. EmailNotificationListener
+  BookingEventListener <|.. SmsNotificationListener
+  BookingEventListener <|.. HousekeepingEventListener
+  BookingEventListener <|.. AuditLogListener
+  BookingEventPublisher o-- "0..*" BookingEventListener
+  BookingEvent --> Booking
+  BookingEvent --> BookingEventType
+}
+
+package "hotelhub.housekeeping" as housekeeping {
+  enum "HousekeepingTaskStatus" as HousekeepingTaskStatus {
+    OPEN
+    COMPLETED
+  }
+  class "HousekeepingTask" as HousekeepingTask {
+    -id: UUID
+    -bookingId: UUID
+    -room: Room
+    -status: HousekeepingTaskStatus
+    +complete()
+  }
+  class "HousekeepingService" as HousekeepingService {
+    -tasks: List<HousekeepingTask>
+    +createTask(Booking)
+    +removeOpenTask(UUID)
+    +markRoomClean(UUID)
+    +tasks(): List<HousekeepingTask>
+  }
+  HousekeepingService *-- "0..*" HousekeepingTask
+  HousekeepingTask --> "1" Room
+  HousekeepingEventListener --> HousekeepingService
+}
+
+package "hotelhub.audit" as audit {
+  class "AuditLog" as AuditLog {
+    -entries: List<String>
+    +record(String)
+    +entries(): List<String>
+  }
+  AuditLogListener --> AuditLog
+}
+
+package "hotelhub.service" as service {
+  class "BookingService" as BookingService {
+    +newBookingBuilder(): BookingBuilder
+    +createBooking(BookingBuilder): Booking
+    +restoreNewBooking(Booking)
+    +pay(UUID)
+    +checkIn(UUID)
+    +checkOut(UUID)
+    +cancel(UUID): Money
+    +markNoShow(UUID)
+    +undoCancellation(UUID, BookingState)
+    +undoCheckIn(UUID, RoomStatus)
+    +undoCheckOut(UUID)
+  }
+  BookingService --> BookingRepository
+  BookingService --> RoomRepository
+  BookingService --> PricingPolicyContext
+  BookingService --> PaymentConfiguration
+  BookingService --> PaymentGatewayRegistry
+  BookingService --> RefundPolicy
+  BookingService --> BookingEventPublisher
+}
+
+package "hotelhub.command" as command {
+  interface "Command" as Command <<Command>> {
+    +name(): String
+    +execute()
+    +undo()
+  }
+  class "CreateBookingCommand" as CreateBookingCommand <<Concrete Command>> {
+    -booking: Booking
+    +execute()
+    +undo()
+  }
+  class "CheckInCommand" as CheckInCommand <<Concrete Command>>
+  class "CheckOutCommand" as CheckOutCommand <<Concrete Command>>
+  class "CancelBookingCommand" as CancelBookingCommand <<Concrete Command>>
+  class "CommandHistory" as CommandHistory <<Invoker>> {
+    -undoStack: Deque<Command>
+    -redoStack: Deque<Command>
+    +execute(Command)
+    +undo()
+    +redo()
+  }
+  Command <|.. CreateBookingCommand
+  Command <|.. CheckInCommand
+  Command <|.. CheckOutCommand
+  Command <|.. CancelBookingCommand
+  CommandHistory o-- "0..*" Command
+  CreateBookingCommand --> BookingService
+  CheckInCommand --> BookingService
+  CheckOutCommand --> BookingService
+  CancelBookingCommand --> BookingService
+  CommandHistory --> AuditLog
+}
+
+package "hotelhub.report" as report {
+  class "MonthlyReport" as MonthlyReport {
+    -month: YearMonth
+    -occupancyRatePercent: BigDecimal
+    -bookedRoomNights: long
+    -availableRoomNights: long
+    -revenue: Money
+    +asText(): String
+  }
+  interface "ReportExporter" as ReportExporter {
+    +export(MonthlyReport, Path)
+  }
+  class "TextFileReportExporter" as TextFileReportExporter
+  class "ReportService" as ReportService {
+    +generate(YearMonth): MonthlyReport
+    +generatePrintAndExport(YearMonth, Path): MonthlyReport
+  }
+  ReportExporter <|.. TextFileReportExporter
+  ReportService --> BookingRepository
+  ReportService --> RoomRepository
+  ReportService --> ReportExporter
+  ReportService ..> MonthlyReport
+}
+
+package "hotelhub.app" as app {
+  class "HotelHubEnvironment" as HotelHubEnvironment {
+    -bookings: BookingService
+    -housekeeping: HousekeepingService
+    -pricingPolicies: PricingPolicyContext
+    -paymentConfiguration: PaymentConfiguration
+    -commands: CommandHistory
+    -auditLog: AuditLog
+    -reports: ReportService
+  }
+  class "ConsoleMenu" as ConsoleMenu {
+    -env: HotelHubEnvironment
+    -roomsFile: Path
+    +run()
+  }
+  class "AcceptanceScenarioRunner.Flow" as AcceptanceFlow <<record>> {
+    -env: HotelHubEnvironment
+    -booking: Booking
+  }
+  AcceptanceScenarioRunner *-- AcceptanceFlow
+  class "AcceptanceScenarioRunner" as AcceptanceScenarioRunner {
+    -roomsFile: Path
+    +runAll(): boolean
+  }
+  MainRoot ..> HotelHubEnvironment : creates
+  ConsoleMenu --> HotelHubEnvironment
+  AcceptanceScenarioRunner ..> HotelHubEnvironment
+}
+
+package "hotelhub.exception" as exception {
+  class "HotelHubException" as HotelHubException
+  class "InvalidEmailException" as InvalidEmailException
+  class "InvalidBookingException" as InvalidBookingException
+  class "RoomNotAvailableException" as RoomNotAvailableException
+  class "InvalidStateTransitionException" as InvalidStateTransitionException
+  class "EntityNotFoundException" as EntityNotFoundException
+  class "PaymentException" as PaymentException
+  class "UndoNotAllowedException" as UndoNotAllowedException
+  HotelHubException <|-- InvalidEmailException
+  HotelHubException <|-- InvalidBookingException
+  HotelHubException <|-- RoomNotAvailableException
+  HotelHubException <|-- InvalidStateTransitionException
+  HotelHubException <|-- EntityNotFoundException
+  HotelHubException <|-- PaymentException
+  HotelHubException <|-- UndoNotAllowedException
+}
+
+note bottom of MainRoot
+  Only composition root creates concrete infrastructure.
+  All services receive dependencies via constructors.
+end note
+package hotelhub {
+  class "Main" as MainRoot <<Composition Root>> {
+    +main(String[])
+    +createEnvironment(Path, Clock): HotelHubEnvironment
+  }
+}
+package "com.thirdparty" as thirdparty {
+  class "PayFastClient" as SDKPayFastClient <<Third-party SDK>> {
+    +makeTxn(String, long, String): int
+    +reverseTxn(String, long): int
+  }
+  class "GlobalPayGateway" as SDKGlobalPayGateway <<Third-party SDK>> {
+    +charge(String, BigDecimal, String, String): String
+    +refund(String, String, BigDecimal)
+  }
+  class "GlobalPayGateway.GlobalPayException" as SDKGlobalPayException
+  SDKGlobalPayGateway ..> SDKGlobalPayException : throws
+}
+@enduml

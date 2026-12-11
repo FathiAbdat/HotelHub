@@ -1,0 +1,13 @@
+@startuml
+!pragma layout smetana
+skinparam defaultFontSize 14
+left to right direction
+interface PriceCalculator <<Component>>
+abstract class PriceDecorator <<Decorator>>
+PriceCalculator <|.. BaseRoomPriceCalculator
+PriceCalculator <|.. PriceDecorator
+PriceDecorator o-- PriceCalculator : wraps
+PriceDecorator <|-- ExtraBedDecorator
+PriceDecorator <|-- AirportPickupDecorator
+PriceDecorator <|-- LateCheckoutDecorator
+@enduml
