@@ -285,7 +285,10 @@ CONFIRMED --on/after arrival date--> NO_SHOW
 
 The payment adapter is called before transition to `CONFIRMED`, so a decline leaves the booking
 `PENDING`. Check-out sets the room `DIRTY`; the housekeeping observer creates a task. Completing that
-task sets the room `AVAILABLE`.
+task sets the room `AVAILABLE`. Tasks are stored through `HousekeepingTaskRepository`; the
+in-memory implementation is created in `Main` and injected into `HousekeepingService` together with
+its clock. Recreating the service with the same repository retains tasks. Deleting open tasks during
+undo preserves completed task history. Repository reads return immutable snapshots.
 
 ### 5.3 Reporting
 
@@ -301,7 +304,7 @@ The project compiles with JDK 17 and no third-party runtime dependencies. The ac
 .\scripts\acceptance.ps1
 ```
 
-Observed result: **24/24 scenarios passed**, plus **12/12 focused regression checks passed**, covering P1-P5, Y1-Y3, R1-R5, L1-L8 and U1-U3.
+Observed result: **24/24 scenarios passed**, plus **16/16 focused regression checks passed**, covering P1-P5, Y1-Y3, R1-R5, L1-L8 and U1-U3.
 The tests use isolated in-memory environments and fixed clocks, including the exact totals 174.00,
 231.42, 1702.56, 266.22 and 3784.50.
 
@@ -315,7 +318,7 @@ Contributions below follow the supplied team plan and the preserved feature-bran
 | Tasnim (`Tasneemdaraghmeh`) | Guests, booking Builder and State, payment adapters, refund strategies, and repositories. The service commit retains its original author metadata (`YOUR-USERNAME`); authorship was not rewritten. |
 | Tasbeeh (`TAH-code`) | Notifications, housekeeping, commands, console/menu wiring, acceptance runner, delivery documentation, and integration/regression fixes on `Tasbeeh`. AI-assisted commits retain their recorded authorship. |
 
-Human pull-request review is pending. No teammate approval is claimed by this document.
+Feature PRs #3 (bookings/payments), #4 (rooms/pricing/reports) and #5 (Tasbeeh integration and fixes) were approved and merged into `integration`. Subsequent integration cleanup adds the housekeeping task repository and updates this document; the historical approvals apply to the reviewed PR revisions, not to this later cleanup.
 
 All team members must understand the entire design and be able to explain or modify any part during
 the project discussion.
@@ -336,4 +339,4 @@ team. The instructor should be told this usage according to the course integrity
 - [x] README and PlantUML class diagram source.
 - [x] Design document sections for diagnosis, architecture and pattern justifications.
 - [x] Record known team members and contributions from the supplied plan and Git history.
-- [ ] Create reviewed feature-branch pull requests and meaningful commits.
+- [x] Feature PRs #3, #4 and #5 reviewed and merged, preserving meaningful commits.

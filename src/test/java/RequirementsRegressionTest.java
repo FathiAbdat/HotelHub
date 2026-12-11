@@ -1,4 +1,8 @@
 import hotelhub.Main;
+import hotelhub.housekeeping.HousekeepingService;
+import hotelhub.housekeeping.HousekeepingTask;
+import hotelhub.housekeeping.HousekeepingTaskStatus;
+import hotelhub.repository.InMemoryHousekeepingTaskRepository;
 import hotelhub.app.HotelHubEnvironment;
 import hotelhub.booking.Booking;
 import hotelhub.booking.BookingStatus;
@@ -119,6 +123,51 @@ public final class RequirementsRegressionTest {
                 "Total=" + restored.total() + "; policy=" + restored.pricingPolicyName());
     }
 
+    private static void housekeepingRepositoryChecks() {
+        HotelHubEnvironment e = env("2027-03-10");
+        var repository = new InMemoryHousekeepingTaskRepository();
+        var task = new HousekeepingTask(java.util.UUID.randomUUID(),
+                e.bookings().findRoom(101), java.time.Instant.EPOCH);
+        repository.save(task);
+        repository.save(task);
+        var snapshot = repository.findAll();
+        boolean protectedList = false;
+        try { snapshot.clear(); }
+        catch (UnsupportedOperationException expected) { protectedList = true; }
+        boolean found = repository.findById(task.id()).orElseThrow() == task;
+        repository.delete(task.id());
+        result("Task repository roundtrip, replacement and immutable snapshot",
+                found && protectedList && snapshot.size() == 1 && repository.findAll().isEmpty()
+                        && repository.findById(task.id()).isEmpty(), "CRUD and snapshot verified");
+
+        Clock clock = Clock.fixed(java.time.Instant.parse("2027-03-10T00:00:00Z"), ZoneOffset.UTC);
+        var firstService = new HousekeepingService(repository, clock);
+        Booking booking = book(e, 101, "2027-03-10", "2027-03-13");
+        firstService.createTask(booking);
+        firstService.createTask(booking);
+        var secondService = new HousekeepingService(repository, clock);
+        HousekeepingTask shared = secondService.tasks().get(0);
+        result("Injected task repository survives service recreation and prevents duplicate open tasks",
+                repository.findAll().size() == 1 && shared.bookingId().equals(booking.id())
+                        && shared.createdAt().equals(clock.instant()), "Shared repository has one task");
+
+        booking.room().markDirty();
+        secondService.markRoomClean(shared.id());
+        result("Cleaning completion is persisted through the task repository",
+                repository.findById(shared.id()).orElseThrow().status() == HousekeepingTaskStatus.COMPLETED
+                        && booking.room().status() == hotelhub.model.RoomStatus.AVAILABLE,
+                "Task COMPLETED; room AVAILABLE");
+
+        booking.room().markDirty();
+        firstService.createTask(booking);
+        boolean twoTasks = repository.findAll().size() == 2;
+        secondService.removeOpenTask(booking.id());
+        result("Checkout undo removes only open tasks from the repository",
+                twoTasks && repository.findAll().size() == 1
+                        && repository.findById(shared.id()).orElseThrow().status() == HousekeepingTaskStatus.COMPLETED,
+                "Completed task retained; open task removed");
+    }
+
     public static void main(String[] args) {
         rooms = Path.of(args[0]);
         HotelHubEnvironment monthly = env("2027-03-01");
@@ -201,5 +250,6 @@ public final class RequirementsRegressionTest {
         result("Occupancy splits nights across month boundaries", jan == 1 && feb == 1,
                 "January=" + jan + "; February=" + feb);
         creationRedoChecks();
+        housekeepingRepositoryChecks();
     }
 }

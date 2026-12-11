@@ -154,6 +154,7 @@ def architecture_overview() -> Drawing:
     arrow(d, 390, 238, 280, 200)
     arrow(d, 100, 238, 85, 200)
     arrow(d, 600, 140, 410, 102)
+    arrow(d, 345, 72, 310, 72)
     return d
 
 

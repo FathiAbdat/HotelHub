@@ -28,6 +28,8 @@ import hotelhub.pricing.StandardRefundPolicy;
 import hotelhub.report.ReportService;
 import hotelhub.report.TextFileReportExporter;
 import hotelhub.repository.BookingRepository;
+import hotelhub.repository.HousekeepingTaskRepository;
+import hotelhub.repository.InMemoryHousekeepingTaskRepository;
 import hotelhub.repository.InMemoryBookingRepository;
 import hotelhub.repository.InMemoryRoomRepository;
 import hotelhub.repository.RoomRepository;
@@ -71,7 +73,8 @@ public final class Main {
         PricingPolicyContext pricingPolicies = new PricingPolicyContext(new StandardPricingPolicy());
 
         AuditLog auditLog = new AuditLog(clock);
-        HousekeepingService housekeeping = new HousekeepingService(clock);
+        HousekeepingTaskRepository taskRepository = new InMemoryHousekeepingTaskRepository();
+        HousekeepingService housekeeping = new HousekeepingService(taskRepository, clock);
         EmailNotificationListener emailNotifications = new EmailNotificationListener();
         SmsNotificationListener smsNotifications = new SmsNotificationListener();
         BookingEventPublisher events = new BookingEventPublisher()

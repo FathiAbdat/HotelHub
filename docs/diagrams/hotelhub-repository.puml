@@ -19,7 +19,19 @@ package "hotelhub.repository" as repository {
     +delete(UUID)
   }
   class "InMemoryBookingRepository" as InMemoryBookingRepository
+  interface "HousekeepingTaskRepository" as HousekeepingTaskRepository {
+    +save(HousekeepingTask)
+    +findById(UUID): Optional<HousekeepingTask>
+    +findAll(): List<HousekeepingTask>
+    +delete(UUID)
+  }
+  class "InMemoryHousekeepingTaskRepository" as InMemoryHousekeepingTaskRepository {
+    -tasks: Map<UUID, HousekeepingTask>
+  }
 }
+class "hotelhub.housekeeping.HousekeepingTask" as HousekeepingTask <<context>>
 RoomRepository <|.. InMemoryRoomRepository
 BookingRepository <|.. InMemoryBookingRepository
+HousekeepingTaskRepository <|.. InMemoryHousekeepingTaskRepository
+InMemoryHousekeepingTaskRepository *-- "0..*" HousekeepingTask
 @enduml

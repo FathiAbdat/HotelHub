@@ -18,16 +18,18 @@ package "hotelhub.housekeeping" as housekeeping {
     +complete()
   }
   class "HousekeepingService" as HousekeepingService {
-    -tasks: List<HousekeepingTask>
+    -taskRepository: HousekeepingTaskRepository
+    +HousekeepingService(HousekeepingTaskRepository, Clock)
     +createTask(Booking)
     +removeOpenTask(UUID)
     +markRoomClean(UUID)
     +tasks(): List<HousekeepingTask>
   }
 }
+interface "hotelhub.repository.HousekeepingTaskRepository" as HousekeepingTaskRepository <<context>>
 class "hotelhub.notification.HousekeepingEventListener" as HousekeepingEventListener <<context>>
 abstract class "hotelhub.model.Room" as Room <<context>>
-HousekeepingService *-- "0..*" HousekeepingTask
+HousekeepingService --> HousekeepingTaskRepository
 HousekeepingTask --> "1" Room
 HousekeepingEventListener --> HousekeepingService
 @enduml

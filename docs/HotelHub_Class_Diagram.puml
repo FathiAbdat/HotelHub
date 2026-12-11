@@ -209,8 +209,19 @@ package "hotelhub.repository" as repository {
     +delete(UUID)
   }
   class "InMemoryBookingRepository" as InMemoryBookingRepository
+  interface "HousekeepingTaskRepository" as HousekeepingTaskRepository {
+    +save(HousekeepingTask)
+    +findById(UUID): Optional<HousekeepingTask>
+    +findAll(): List<HousekeepingTask>
+    +delete(UUID)
+  }
+  class "InMemoryHousekeepingTaskRepository" as InMemoryHousekeepingTaskRepository {
+    -tasks: Map<UUID, HousekeepingTask>
+  }
   RoomRepository <|.. InMemoryRoomRepository
   BookingRepository <|.. InMemoryBookingRepository
+HousekeepingTaskRepository <|.. InMemoryHousekeepingTaskRepository
+InMemoryHousekeepingTaskRepository *-- "0..*" HousekeepingTask
 }
 
 package "hotelhub.payment" as payment {
@@ -305,13 +316,14 @@ package "hotelhub.housekeeping" as housekeeping {
     +complete()
   }
   class "HousekeepingService" as HousekeepingService {
-    -tasks: List<HousekeepingTask>
+    -taskRepository: HousekeepingTaskRepository
+    +HousekeepingService(HousekeepingTaskRepository, Clock)
     +createTask(Booking)
     +removeOpenTask(UUID)
     +markRoomClean(UUID)
     +tasks(): List<HousekeepingTask>
   }
-  HousekeepingService *-- "0..*" HousekeepingTask
+  HousekeepingService --> HousekeepingTaskRepository
   HousekeepingTask --> "1" Room
   HousekeepingEventListener --> HousekeepingService
 }
