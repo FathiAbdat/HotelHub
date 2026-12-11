@@ -1,0 +1,13 @@
+@startuml
+!pragma layout smetana
+skinparam defaultFontSize 14
+left to right direction
+interface BookingState <<State>>
+Booking o-- BookingState
+BookingState <|.. PendingState
+BookingState <|.. ConfirmedState
+BookingState <|.. CheckedInState
+BookingState <|.. CheckedOutState
+BookingState <|.. CancelledState
+BookingState <|.. NoShowState
+@enduml

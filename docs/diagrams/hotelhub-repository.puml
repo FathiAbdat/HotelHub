@@ -1,0 +1,37 @@
+@startuml
+!pragma layout smetana
+left to right direction
+skinparam classAttributeIconSize 0
+skinparam defaultFontSize 14
+scale max 1800 width
+title hotelhub.repository - class detail
+package "hotelhub.repository" as repository {
+  interface "RoomRepository" as RoomRepository {
+    +save(Room)
+    +findByNumber(int): Optional<Room>
+    +findAll(): List<Room>
+  }
+  class "InMemoryRoomRepository" as InMemoryRoomRepository
+  interface "BookingRepository" as BookingRepository {
+    +save(Booking)
+    +findById(UUID): Optional<Booking>
+    +findAll(): List<Booking>
+    +delete(UUID)
+  }
+  class "InMemoryBookingRepository" as InMemoryBookingRepository
+  interface "HousekeepingTaskRepository" as HousekeepingTaskRepository {
+    +save(HousekeepingTask)
+    +findById(UUID): Optional<HousekeepingTask>
+    +findAll(): List<HousekeepingTask>
+    +delete(UUID)
+  }
+  class "InMemoryHousekeepingTaskRepository" as InMemoryHousekeepingTaskRepository {
+    -tasks: Map<UUID, HousekeepingTask>
+  }
+}
+class "hotelhub.housekeeping.HousekeepingTask" as HousekeepingTask <<context>>
+RoomRepository <|.. InMemoryRoomRepository
+BookingRepository <|.. InMemoryBookingRepository
+HousekeepingTaskRepository <|.. InMemoryHousekeepingTaskRepository
+InMemoryHousekeepingTaskRepository *-- "0..*" HousekeepingTask
+@enduml

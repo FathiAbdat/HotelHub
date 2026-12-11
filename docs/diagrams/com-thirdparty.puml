@@ -1,0 +1,20 @@
+@startuml
+!pragma layout smetana
+left to right direction
+skinparam classAttributeIconSize 0
+skinparam defaultFontSize 14
+scale max 1800 width
+title com.thirdparty - class detail
+package "com.thirdparty" as thirdparty {
+  class "PayFastClient" as SDKPayFastClient <<Third-party SDK>> {
+    +makeTxn(String, long, String): int
+    +reverseTxn(String, long): int
+  }
+  class "GlobalPayGateway" as SDKGlobalPayGateway <<Third-party SDK>> {
+    +charge(String, BigDecimal, String, String): String
+    +refund(String, String, BigDecimal)
+  }
+  class "GlobalPayGateway.GlobalPayException" as SDKGlobalPayException
+}
+SDKGlobalPayGateway ..> SDKGlobalPayException : throws
+@enduml

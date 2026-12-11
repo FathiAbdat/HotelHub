@@ -1,0 +1,35 @@
+@startuml
+!pragma layout smetana
+left to right direction
+skinparam classAttributeIconSize 0
+skinparam defaultFontSize 14
+scale max 1800 width
+title hotelhub.factory - class detail
+package "hotelhub.factory" as factory {
+  abstract class "RoomCreator" as RoomCreator <<Factory Method>> {
+    +create(int, RoomStatus): Room
+    #createRoom(int, RoomStatus): Room
+  }
+  class "SingleRoomCreator" as SingleRoomCreator <<Concrete Creator>>
+  class "DoubleRoomCreator" as DoubleRoomCreator <<Concrete Creator>>
+  class "SuiteRoomCreator" as SuiteRoomCreator <<Concrete Creator>>
+  class "RoomFactoryRegistry" as RoomFactoryRegistry {
+    -creators: Map
+    +register(String, RoomCreator)
+    +creatorFor(String): RoomCreator
+  }
+  class "RoomFileLoader" as RoomFileLoader {
+    +load(Path): List<Room>
+  }
+}
+class "hotelhub.model.DoubleRoom" as DoubleRoom <<context>>
+class "hotelhub.model.SingleRoom" as SingleRoom <<context>>
+class "hotelhub.model.SuiteRoom" as SuiteRoom <<context>>
+RoomCreator <|-- SingleRoomCreator
+RoomCreator <|-- DoubleRoomCreator
+RoomCreator <|-- SuiteRoomCreator
+SingleRoomCreator ..> SingleRoom
+DoubleRoomCreator ..> DoubleRoom
+SuiteRoomCreator ..> SuiteRoom
+RoomFileLoader --> RoomFactoryRegistry
+@enduml

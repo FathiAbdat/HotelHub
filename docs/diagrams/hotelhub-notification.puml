@@ -1,0 +1,47 @@
+@startuml
+!pragma layout smetana
+left to right direction
+skinparam classAttributeIconSize 0
+skinparam defaultFontSize 14
+scale max 1800 width
+title hotelhub.notification - class detail
+package "hotelhub.notification" as notification {
+  enum "BookingEventType" as BookingEventType {
+    BOOKING_CREATED
+    PAYMENT_CONFIRMED
+    CHECKED_IN
+    CHECKED_OUT
+    CANCELLED
+    NO_SHOW
+    CREATION_UNDONE
+    CHECK_IN_UNDONE
+    CHECK_OUT_UNDONE
+    CANCELLATION_UNDONE
+  }
+  class "BookingEvent" as BookingEvent {
+    -type: BookingEventType
+    -booking: Booking
+    -occurredAt: Instant
+    -message: String
+  }
+  interface "BookingEventListener" as BookingEventListener <<Observer>> {
+    +onBookingEvent(BookingEvent)
+  }
+  class "BookingEventPublisher" as BookingEventPublisher <<Subject>> {
+    +addListener(BookingEventListener)
+    +publish(BookingEvent)
+  }
+  class "EmailNotificationListener" as EmailNotificationListener <<Concrete Observer>>
+  class "SmsNotificationListener" as SmsNotificationListener <<Concrete Observer>>
+  class "HousekeepingEventListener" as HousekeepingEventListener <<Concrete Observer>>
+  class "AuditLogListener" as AuditLogListener <<Concrete Observer>>
+}
+class "hotelhub.booking.Booking" as Booking <<context>>
+BookingEventListener <|.. EmailNotificationListener
+BookingEventListener <|.. SmsNotificationListener
+BookingEventListener <|.. HousekeepingEventListener
+BookingEventListener <|.. AuditLogListener
+BookingEventPublisher o-- "0..*" BookingEventListener
+BookingEvent --> Booking
+BookingEvent --> BookingEventType
+@enduml

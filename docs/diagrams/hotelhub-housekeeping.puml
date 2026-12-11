@@ -1,0 +1,35 @@
+@startuml
+!pragma layout smetana
+left to right direction
+skinparam classAttributeIconSize 0
+skinparam defaultFontSize 14
+scale max 1800 width
+title hotelhub.housekeeping - class detail
+package "hotelhub.housekeeping" as housekeeping {
+  enum "HousekeepingTaskStatus" as HousekeepingTaskStatus {
+    OPEN
+    COMPLETED
+  }
+  class "HousekeepingTask" as HousekeepingTask {
+    -id: UUID
+    -bookingId: UUID
+    -room: Room
+    -status: HousekeepingTaskStatus
+    +complete()
+  }
+  class "HousekeepingService" as HousekeepingService {
+    -taskRepository: HousekeepingTaskRepository
+    +HousekeepingService(HousekeepingTaskRepository, Clock)
+    +createTask(Booking)
+    +removeOpenTask(UUID)
+    +markRoomClean(UUID)
+    +tasks(): List<HousekeepingTask>
+  }
+}
+interface "hotelhub.repository.HousekeepingTaskRepository" as HousekeepingTaskRepository <<context>>
+class "hotelhub.notification.HousekeepingEventListener" as HousekeepingEventListener <<context>>
+abstract class "hotelhub.model.Room" as Room <<context>>
+HousekeepingService --> HousekeepingTaskRepository
+HousekeepingTask --> "1" Room
+HousekeepingEventListener --> HousekeepingService
+@enduml

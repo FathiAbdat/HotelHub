@@ -1,0 +1,17 @@
+@startuml
+!pragma layout smetana
+left to right direction
+skinparam classAttributeIconSize 0
+skinparam defaultFontSize 14
+scale max 1800 width
+title hotelhub.audit - class detail
+package "hotelhub.audit" as audit {
+  class "AuditLog" as AuditLog {
+    -entries: List<String>
+    +record(String)
+    +entries(): List<String>
+  }
+}
+class "hotelhub.notification.AuditLogListener" as AuditLogListener <<context>>
+AuditLogListener --> AuditLog
+@enduml

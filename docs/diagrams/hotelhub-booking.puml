@@ -1,0 +1,71 @@
+@startuml
+!pragma layout smetana
+skinparam classStereotypeFontSize 10
+left to right direction
+skinparam classAttributeIconSize 0
+skinparam defaultFontSize 14
+scale max 1800 width
+title hotelhub.booking - class detail
+package "hotelhub.booking" as booking {
+  enum "BookingStatus" as BookingStatus {
+    PENDING
+    CONFIRMED
+    CHECKED_IN
+    CHECKED_OUT
+    CANCELLED
+    NO_SHOW
+  }
+  interface "BookingState" as BookingState <<State>> {
+    +status(): BookingStatus
+    +pay(Booking)
+    +checkIn(Booking)
+    +checkOut(Booking)
+    +cancel(Booking)
+  }
+  class "PendingState" as PendingState <<ConcreteState>>
+  class "ConfirmedState" as ConfirmedState <<ConcreteState>>
+  class "CheckedInState" as CheckedInState <<ConcreteState>>
+  class "CheckedOutState" as CheckedOutState <<ConcreteState>>
+  class "CancelledState" as CancelledState <<ConcreteState>>
+  class "NoShowState" as NoShowState <<ConcreteState>>
+  class "Booking" as Booking {
+    -id: UUID
+    -guest: Guest
+    -room: Room
+    -dates: DateRange
+    -total: Money
+    -state: BookingState
+    +confirmPayment(PaymentReceipt)
+    +checkIn()
+    +checkOut()
+    +cancel(Money, boolean)
+  }
+  class "BookingBuilder" as BookingBuilder <<Builder>> {
+    -guest: Guest
+    -room: Room
+    -dates: DateRange
+    +withExtraBed(): BookingBuilder
+    +withAirportPickup(): BookingBuilder
+    +withLateCheckout(): BookingBuilder
+    +build(): Booking
+  }
+}
+class "hotelhub.model.DateRange" as DateRange <<context>>
+class "hotelhub.model.Guest" as Guest <<context>>
+class "hotelhub.model.Money" as Money <<context>>
+abstract class "hotelhub.model.Room" as Room <<context>>
+BookingState <|.. PendingState
+BookingState <|.. ConfirmedState
+BookingState <|.. CheckedInState
+BookingState <|.. CheckedOutState
+BookingState <|.. CancelledState
+BookingState <|.. NoShowState
+Booking *-- BookingState
+Booking --> "1" Guest
+Guest -- "0..*" Booking
+Booking --> "1" Room
+Room -- "0..*" Booking
+Booking *-- DateRange
+Booking *-- Money
+BookingBuilder ..> Booking : creates
+@enduml

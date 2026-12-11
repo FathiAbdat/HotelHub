@@ -1,0 +1,33 @@
+@startuml
+!pragma layout smetana
+left to right direction
+skinparam classAttributeIconSize 0
+skinparam defaultFontSize 14
+scale max 1800 width
+title hotelhub.report - class detail
+package "hotelhub.report" as report {
+  class "MonthlyReport" as MonthlyReport {
+    -month: YearMonth
+    -occupancyRatePercent: BigDecimal
+    -bookedRoomNights: long
+    -availableRoomNights: long
+    -revenue: Money
+    +asText(): String
+  }
+  interface "ReportExporter" as ReportExporter {
+    +export(MonthlyReport, Path)
+  }
+  class "TextFileReportExporter" as TextFileReportExporter
+  class "ReportService" as ReportService {
+    +generate(YearMonth): MonthlyReport
+    +generatePrintAndExport(YearMonth, Path): MonthlyReport
+  }
+}
+interface "hotelhub.repository.BookingRepository" as BookingRepository <<context>>
+interface "hotelhub.repository.RoomRepository" as RoomRepository <<context>>
+ReportExporter <|.. TextFileReportExporter
+ReportService --> BookingRepository
+ReportService --> RoomRepository
+ReportService --> ReportExporter
+ReportService ..> MonthlyReport
+@enduml
